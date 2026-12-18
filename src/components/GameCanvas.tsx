@@ -34,7 +34,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     const world = new WorldScene(container, (delta) => {
       decoSimRef.current?.animateLights();
       wildlifeSimRef.current?.update(delta, wildlifeDataRef.current);
-      treeSimRef.current?.animate(delta);
+      treeSimRef.current?.animate(delta, world.getWindStrength());
     });
     worldRef.current = world;
 
@@ -42,10 +42,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
 
-    const wildlifeSim = new WildlifeSimulation(world.scene);
+    const wildlifeSim = new WildlifeSimulation(world.scene, saveData.wildlife);
     wildlifeSimRef.current = wildlifeSim;
 
-    const decoSim = new DecorationSimulation(world.scene);
+    const decoSim = new DecorationSimulation(world.scene, treeSim.getDecorationAnchor());
     decoSimRef.current = decoSim;
     decoSim.updateOrnaments(saveData.ornaments);
     decoSim.updateLights(saveData.lightsEnabled, saveData.lightPattern);
@@ -79,18 +79,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           soundManager.playChime(880, 0.4);
           // Place ornament at clicked branch position
           onUpdateSaveRef.current((prev) => {
-            const types: ('red_bauble' | 'gold_bauble' | 'silver_bauble' | 'blue_bauble' | 'bell' | 'star_topper')[] = [
-              'red_bauble',
-              'gold_bauble',
-              'silver_bauble',
-              'blue_bauble',
-              'bell',
+            const types: ('red_bauble' | 'gold_bauble' | 'silver_bauble' | 'blue_bauble' | 'bell' | 'candy_cane' | 'snowflake' | 'present' | 'star_topper')[] = [
+              'red_bauble', 'gold_bauble', 'silver_bauble', 'blue_bauble', 'bell', 'candy_cane', 'snowflake', 'present',
             ];
             const randomType = activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * types.length)];
             const newOrnament = {
               id: 'orn_' + Date.now(),
               type: randomType,
-              branchId: 'branch_' + Math.floor(Math.random() * 10),
+              branchId: 'branch_' + Math.floor(point.y) + '_' + Math.round((Math.atan2(point.z, point.x) + Math.PI) / (Math.PI / 4)),
               position: { x: point.x, y: Math.max(1.0, point.y), z: point.z },
             };
             const updatedOrnaments = [...prev.ornaments, newOrnament];
@@ -131,6 +127,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
     return () => {
       container.removeEventListener('click', handleClick);
+      wildlifeSim.dispose();
+      decoSim.dispose();
       world.stopLoop();
       worldRef.current = null;
     };
