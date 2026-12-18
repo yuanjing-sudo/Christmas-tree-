@@ -1,4 +1,5 @@
 import { GrowthStage, TreeData, WeatherType } from '../types';
+import { getTreeSpeciesProfile } from './TreeSpeciesCatalog';
 
 export const GROWTH_STAGES = [
   'A Seed of Promise', 'The First Crack', 'Root Awakening', 'A Green Whisper',
@@ -31,8 +32,10 @@ const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max,
 export class TreeCareEngine {
   static advance(tree: TreeData, deltaSeconds: number, weather: WeatherType): TreeData {
     const dt = Math.max(0, Math.min(deltaSeconds, 5));
-    const age = tree.age + dt * 0.006;
-    const moisture = clamp(tree.moisture - dt * (weather === 'sunny' ? 0.035 : 0.018));
+    const species = getTreeSpeciesProfile(tree.speciesId);
+    const age = tree.age + dt * 0.006 * species.growthRate;
+    const dryingFactor = weather === 'sunny' ? 0.035 : 0.018;
+    const moisture = clamp(tree.moisture - dt * dryingFactor * (1 - species.droughtTolerance * 0.32));
     const nutrientDrain = dt * 0.003;
     const nutrients = {
       nitrogen: clamp(tree.nutrients.nitrogen - nutrientDrain),
@@ -40,8 +43,11 @@ export class TreeCareEngine {
       potassium: clamp(tree.nutrients.potassium - nutrientDrain * 0.85),
     };
     const balance = (moisture + nutrients.nitrogen + nutrients.phosphorus + nutrients.potassium) / 4;
-    const stress = moisture < 18 || Math.min(...Object.values(nutrients)) < 12;
-    const health = clamp(tree.health + (stress ? -dt * 0.12 : balance > 55 ? dt * 0.012 : -dt * 0.018));
+    const moistureStressThreshold = 18 - species.droughtTolerance * 5;
+    const stress = moisture < moistureStressThreshold || Math.min(...Object.values(nutrients)) < 12;
+    const coldProtection = weather === 'frost' || weather === 'snow' ? species.frostTolerance : 0;
+    const stressLoss = dt * 0.12 * (1 - coldProtection * 0.3);
+    const health = clamp(tree.health + (stress ? -stressLoss : balance > 55 ? dt * 0.012 : -dt * 0.018));
     let stageIndex = 0;
     for (let i = 1; i < STAGE_AGES.length; i++) {
       if (age >= STAGE_AGES[i]) stageIndex = i;

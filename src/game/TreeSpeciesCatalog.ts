@@ -1,0 +1,46 @@
+export interface TreeSpeciesProfile {
+  id: string;
+  commonName: string;
+  scientificName: string;
+  description: string;
+  needlePalette: [number, number, number];
+  branchColor: number;
+  barkColor: number;
+  coneColor: number;
+  canopySpread: number;
+  branchDensity: number;
+  needleDensity: number;
+  needleLength: number;
+  branchDroop: number;
+  growthRate: number;
+  droughtTolerance: number;
+  frostTolerance: number;
+  silhouette: 'narrow' | 'classic' | 'broad' | 'weeping';
+  needleShape: 'short' | 'soft' | 'stiff' | 'long';
+}
+
+export const TREE_SPECIES: TreeSpeciesProfile[] = [
+  { id: 'nordmann-fir', commonName: 'Nordmann Fir', scientificName: 'Abies nordmanniana', description: 'A full, symmetrical Christmas fir with soft, glossy needles and excellent branch retention.', needlePalette: [0x1d5137, 0x286746, 0x347a50], branchColor: 0x62452f, barkColor: 0x654b38, coneColor: 0x8a603e, canopySpread: 1.02, branchDensity: 1.04, needleDensity: 1.12, needleLength: 0.95, branchDroop: 0.82, growthRate: 0.92, droughtTolerance: 0.48, frostTolerance: 0.94, silhouette: 'classic', needleShape: 'soft' },
+  { id: 'norway-spruce', commonName: 'Norway Spruce', scientificName: 'Picea abies', description: 'A traditional spruce with layered horizontal branches and a slightly sweeping crown.', needlePalette: [0x174b2c, 0x21633a, 0x2c7542], branchColor: 0x523824, barkColor: 0x674832, coneColor: 0x8c5b36, canopySpread: 1.08, branchDensity: 1.12, needleDensity: 1.08, needleLength: 1.05, branchDroop: 1.18, growthRate: 1.08, droughtTolerance: 0.38, frostTolerance: 0.98, silhouette: 'broad', needleShape: 'stiff' },
+  { id: 'blue-spruce', commonName: 'Blue Spruce', scientificName: 'Picea pungens', description: 'A striking cool-toned spruce with dense, stiff blue-green needles.', needlePalette: [0x315e73, 0x477b8d, 0x6597a3], branchColor: 0x594a3a, barkColor: 0x6c5948, coneColor: 0x9b7049, canopySpread: 0.96, branchDensity: 1.18, needleDensity: 1.2, needleLength: 0.92, branchDroop: 0.66, growthRate: 0.86, droughtTolerance: 0.72, frostTolerance: 1, silhouette: 'classic', needleShape: 'stiff' },
+  { id: 'fraser-fir', commonName: 'Fraser Fir', scientificName: 'Abies fraseri', description: 'A compact fir with layered branches, silvery undersides and a neat pyramidal form.', needlePalette: [0x24543c, 0x326c50, 0x5e8a79], branchColor: 0x604632, barkColor: 0x72543c, coneColor: 0x7c5a3a, canopySpread: 0.9, branchDensity: 1.1, needleDensity: 1.16, needleLength: 0.82, branchDroop: 0.72, growthRate: 0.84, droughtTolerance: 0.42, frostTolerance: 0.96, silhouette: 'narrow', needleShape: 'soft' },
+  { id: 'balsam-fir', commonName: 'Balsam Fir', scientificName: 'Abies balsamea', description: 'A fragrant, slender fir with dark green needles and a pointed crown.', needlePalette: [0x17462f, 0x235d3c, 0x36744d], branchColor: 0x62452f, barkColor: 0x72513b, coneColor: 0x8b6038, canopySpread: 0.88, branchDensity: 1.02, needleDensity: 1.08, needleLength: 0.9, branchDroop: 0.78, growthRate: 0.9, droughtTolerance: 0.36, frostTolerance: 1, silhouette: 'narrow', needleShape: 'soft' },
+  { id: 'noble-fir', commonName: 'Noble Fir', scientificName: 'Abies procera', description: 'A stately fir with strong tiered branches and blue-green foliage.', needlePalette: [0x2b5b4a, 0x3a7660, 0x65938a], branchColor: 0x5b4330, barkColor: 0x6a523d, coneColor: 0x916746, canopySpread: 1.04, branchDensity: 1.08, needleDensity: 1.05, needleLength: 1.12, branchDroop: 0.74, growthRate: 0.88, droughtTolerance: 0.54, frostTolerance: 0.98, silhouette: 'classic', needleShape: 'long' },
+  { id: 'korean-fir', commonName: 'Korean Fir', scientificName: 'Abies koreana', description: 'A compact ornamental fir with dense foliage and decorative upright cones.', needlePalette: [0x245b4a, 0x3c7a68, 0x8aada0], branchColor: 0x5e4938, barkColor: 0x6e5847, coneColor: 0x7562a0, canopySpread: 0.9, branchDensity: 1.16, needleDensity: 1.22, needleLength: 0.72, branchDroop: 0.62, growthRate: 0.72, droughtTolerance: 0.42, frostTolerance: 0.96, silhouette: 'classic', needleShape: 'short' },
+  { id: 'white-spruce', commonName: 'White Spruce', scientificName: 'Picea glauca', description: 'A hardy spruce with a tidy cone shape and fine blue-green needles.', needlePalette: [0x2d6047, 0x477c62, 0x71978a], branchColor: 0x5b4937, barkColor: 0x76604a, coneColor: 0x8d6540, canopySpread: 0.92, branchDensity: 1.08, needleDensity: 1.1, needleLength: 0.86, branchDroop: 0.78, growthRate: 0.98, droughtTolerance: 0.66, frostTolerance: 1, silhouette: 'narrow', needleShape: 'stiff' },
+  { id: 'black-spruce', commonName: 'Black Spruce', scientificName: 'Picea mariana', description: 'A narrow northern spruce with a rugged crown and excellent cold tolerance.', needlePalette: [0x153d2b, 0x20553a, 0x2d6848], branchColor: 0x493729, barkColor: 0x584437, coneColor: 0x65452f, canopySpread: 0.78, branchDensity: 0.96, needleDensity: 1.04, needleLength: 0.72, branchDroop: 0.92, growthRate: 0.68, droughtTolerance: 0.62, frostTolerance: 1, silhouette: 'narrow', needleShape: 'short' },
+  { id: 'serbian-spruce', commonName: 'Serbian Spruce', scientificName: 'Picea omorika', description: 'A graceful, slim spruce with gently curved branches and elegant proportions.', needlePalette: [0x245744, 0x34725b, 0x7b9d91], branchColor: 0x624a36, barkColor: 0x755b45, coneColor: 0x80583a, canopySpread: 0.8, branchDensity: 1.04, needleDensity: 1.02, needleLength: 0.88, branchDroop: 1.08, growthRate: 0.94, droughtTolerance: 0.72, frostTolerance: 0.96, silhouette: 'narrow', needleShape: 'soft' },
+  { id: 'douglas-fir', commonName: 'Douglas Fir', scientificName: 'Pseudotsuga menziesii', description: 'A richly textured conifer with soft needles and a broad, natural crown.', needlePalette: [0x1e5534, 0x2f7044, 0x4b8957], branchColor: 0x67482f, barkColor: 0x76543a, coneColor: 0x93623b, canopySpread: 1.12, branchDensity: 1.1, needleDensity: 1.1, needleLength: 1.18, branchDroop: 1.12, growthRate: 1.12, droughtTolerance: 0.72, frostTolerance: 0.9, silhouette: 'broad', needleShape: 'long' },
+  { id: 'scots-pine', commonName: 'Scots Pine', scientificName: 'Pinus sylvestris', description: 'An airy pine with long paired needles and a warm, textured trunk.', needlePalette: [0x315c36, 0x497b40, 0x6d9450], branchColor: 0x755139, barkColor: 0xa36b49, coneColor: 0x8b5c37, canopySpread: 1.16, branchDensity: 0.82, needleDensity: 0.78, needleLength: 1.5, branchDroop: 0.62, growthRate: 1.02, droughtTolerance: 0.9, frostTolerance: 0.96, silhouette: 'broad', needleShape: 'long' },
+  { id: 'eastern-white-pine', commonName: 'Eastern White Pine', scientificName: 'Pinus strobus', description: 'A soft-needled pine with relaxed, sweeping branches and an open silhouette.', needlePalette: [0x3b7049, 0x568d61, 0x82a879], branchColor: 0x76533a, barkColor: 0x80634a, coneColor: 0x8d6540, canopySpread: 1.24, branchDensity: 0.76, needleDensity: 0.86, needleLength: 1.62, branchDroop: 1.34, growthRate: 1.06, droughtTolerance: 0.52, frostTolerance: 0.94, silhouette: 'weeping', needleShape: 'long' },
+  { id: 'japanese-fir', commonName: 'Japanese Fir', scientificName: 'Abies firma', description: 'A robust fir with firm branches and deep green foliage.', needlePalette: [0x1c4c34, 0x2c6845, 0x3f8055], branchColor: 0x64472f, barkColor: 0x75553c, coneColor: 0x8b603c, canopySpread: 1.02, branchDensity: 1.12, needleDensity: 1.14, needleLength: 1.02, branchDroop: 0.74, growthRate: 0.92, droughtTolerance: 0.7, frostTolerance: 0.8, silhouette: 'classic', needleShape: 'stiff' },
+  { id: 'siberian-fir', commonName: 'Siberian Fir', scientificName: 'Abies sibirica', description: 'A cold-adapted fir with a slim crown and fine, fragrant needles.', needlePalette: [0x1d5035, 0x2c6845, 0x477f56], branchColor: 0x5c412e, barkColor: 0x71523a, coneColor: 0x855d3c, canopySpread: 0.86, branchDensity: 1.04, needleDensity: 1.08, needleLength: 0.82, branchDroop: 0.82, growthRate: 0.84, droughtTolerance: 0.4, frostTolerance: 1, silhouette: 'narrow', needleShape: 'soft' },
+  { id: 'oriental-spruce', commonName: 'Oriental Spruce', scientificName: 'Picea orientalis', description: 'A dense ornamental spruce with very short, dark needles and fine branch texture.', needlePalette: [0x153d2d, 0x22533b, 0x30684a], branchColor: 0x4f3929, barkColor: 0x69503b, coneColor: 0x76523a, canopySpread: 0.94, branchDensity: 1.22, needleDensity: 1.28, needleLength: 0.62, branchDroop: 0.68, growthRate: 0.76, droughtTolerance: 0.62, frostTolerance: 0.94, silhouette: 'classic', needleShape: 'short' },
+  { id: 'subalpine-fir', commonName: 'Subalpine Fir', scientificName: 'Abies lasiocarpa', description: 'A high-elevation fir with a narrow crown and pale blue-green new growth.', needlePalette: [0x2e5e50, 0x477c6c, 0x7ba49a], branchColor: 0x614b39, barkColor: 0x705943, coneColor: 0x8c674b, canopySpread: 0.82, branchDensity: 0.98, needleDensity: 1.06, needleLength: 0.88, branchDroop: 0.9, growthRate: 0.7, droughtTolerance: 0.52, frostTolerance: 1, silhouette: 'narrow', needleShape: 'soft' },
+];
+
+const SPECIES_BY_ID = new Map(TREE_SPECIES.map((species) => [species.id, species]));
+
+export function getTreeSpeciesProfile(id?: string): TreeSpeciesProfile {
+  return SPECIES_BY_ID.get(id ?? 'nordmann-fir') ?? TREE_SPECIES[0];
+}

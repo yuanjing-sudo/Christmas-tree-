@@ -5,17 +5,20 @@ import { TreeMicroDetailSystem } from './TreeMicroDetailSystem';
 import { TreeSnowAccumulationSystem } from './TreeSnowAccumulationSystem';
 import { WeatherType } from '../types';
 import { TreeHealthVisualSystem } from './TreeHealthVisualSystem';
+import { TreeBranchFlexSystem } from './TreeBranchFlexSystem';
 
 export class TreeSimulation {
   public group: THREE.Group;
   private scene: THREE.Scene;
   private currentStage: GrowthStage = 'seed';
   private currentStageIndex = -1;
+  private currentSpeciesId = 'nordmann-fir';
   private treeMeshGroup: THREE.Group;
   private modelRoot: THREE.Group;
   private microDetail: TreeMicroDetailSystem;
   private snowSystem: TreeSnowAccumulationSystem;
   private healthVisuals: TreeHealthVisualSystem;
+  private branchFlex: TreeBranchFlexSystem;
   private sparkleParticles!: THREE.Points;
   private elapsed = 0;
 
@@ -29,6 +32,7 @@ export class TreeSimulation {
     this.microDetail = new TreeMicroDetailSystem(this.treeMeshGroup, { lowPower, detailMultiplier: lowPower ? 0.45 : 0.8 });
     this.snowSystem = new TreeSnowAccumulationSystem(this.treeMeshGroup, { lowPower, clumpDensity: lowPower ? 0.55 : 0.85 });
     this.healthVisuals = new TreeHealthVisualSystem(this.treeMeshGroup, { lowPower });
+    this.branchFlex = new TreeBranchFlexSystem(lowPower);
     this.scene.add(this.group);
 
     this.setupSparkleParticles();
@@ -60,9 +64,11 @@ export class TreeSimulation {
 
   public updateTree(treeData: TreeData) {
     const stageIndex = treeData.stageIndex ?? -1;
-    if (this.currentStage !== treeData.stage || this.currentStageIndex !== stageIndex || this.treeMeshGroup.children.length === 0) {
+    const speciesId = treeData.speciesId ?? 'nordmann-fir';
+    if (this.currentStage !== treeData.stage || this.currentStageIndex !== stageIndex || this.currentSpeciesId !== speciesId || this.treeMeshGroup.children.length === 0) {
       this.currentStage = treeData.stage;
       this.currentStageIndex = stageIndex;
+      this.currentSpeciesId = speciesId;
       this.rebuildTreeModel(treeData);
     }
     this.sparkleParticles.visible = treeData.stage === 'mature_tree';
@@ -81,6 +87,7 @@ export class TreeSimulation {
     this.snowSystem.setWind(windStrength);
     this.snowSystem.animate(delta);
     this.healthVisuals.animate(delta);
+    this.branchFlex.animate(delta, windStrength);
     if (this.sparkleParticles.visible) this.sparkleParticles.rotation.y += delta * 0.08;
   }
 
@@ -103,6 +110,7 @@ export class TreeSimulation {
     }
     const builtGroup = ProceduralTreeBuilder.generateTreeGroup(treeData);
     this.modelRoot.add(builtGroup);
+    this.branchFlex.rebuild(builtGroup);
     this.microDetail.rebuild(treeData);
     this.snowSystem.rebuild(treeData);
   }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown } from 'lucide-react';
-import { ToolType } from '../types';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2, ImageDown, Music2 } from 'lucide-react';
+import { ToolType, GardenPlantSpecies } from '../types';
+import { GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 
 interface ControlDockProps {
   activeTool: ToolType;
@@ -8,6 +9,13 @@ interface ControlDockProps {
   onOpenInventory: () => void;
   onOpenTreePanel: () => void;
   onOpenWildlifePanel: () => void;
+  onOpenQuests: () => void;
+  onCycleCamera: () => void;
+  plantSpecies: GardenPlantSpecies;
+  onSelectPlantSpecies: (species: GardenPlantSpecies) => void;
+  onCapturePhoto: () => void;
+  ambienceEnabled: boolean;
+  onToggleAmbience: () => void;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -16,6 +24,13 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onOpenInventory,
   onOpenTreePanel,
   onOpenWildlifePanel,
+  onOpenQuests,
+  onCycleCamera,
+  plantSpecies,
+  onSelectPlantSpecies,
+  onCapturePhoto,
+  ambienceEnabled,
+  onToggleAmbience,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -28,6 +43,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
     { id: 'ornament', name: 'Ornaments', icon: <Gift className="w-5 h-5" /> },
     { id: 'present', name: 'Place Present', icon: <Gift className="w-5 h-5 text-pink-300" /> },
     { id: 'light', name: 'Fairy Lights', icon: <Sun className="w-5 h-5" /> },
+    { id: 'plant', name: 'Plant Flora', icon: <Flower2 className="w-5 h-5 text-pink-300" /> },
   ];
 
   return (
@@ -49,6 +65,19 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           collapsed ? 'opacity-0 translate-y-10 pointer-events-none h-0 p-0 overflow-hidden' : 'opacity-100 translate-y-0'
         }`}
       >
+        {activeTool === 'plant' && (
+          <div className="flex min-w-[132px] flex-col gap-1 px-2">
+            <span className="text-[10px] font-medium text-slate-400">Plant species</span>
+            <select
+              value={plantSpecies}
+              onChange={(event) => onSelectPlantSpecies(event.target.value as GardenPlantSpecies)}
+              aria-label="Choose plant species"
+              className="max-w-[150px] rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-[11px] text-white"
+            >
+              {GARDEN_PLANT_CATALOG.map((plant) => <option key={plant.id} value={plant.id}>{plant.name}</option>)}
+            </select>
+          </div>
+        )}
         {tools.map((tool) => {
           const isActive = activeTool === tool.id;
           return (
@@ -100,6 +129,46 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         >
           <Sparkles className="w-5 h-5 text-sky-400" />
           <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Ecosystem</span>
+        </button>
+
+        <button
+          onClick={onOpenQuests}
+          aria-label="Open garden journal"
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Garden Journal"
+        >
+          <BookOpen className="w-5 h-5 text-amber-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Journal</span>
+        </button>
+
+        <button
+          onClick={onCycleCamera}
+          aria-label="Cycle camera view"
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Camera Views"
+        >
+          <Camera className="w-5 h-5 text-sky-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Views</span>
+        </button>
+
+        <button
+          onClick={onCapturePhoto}
+          aria-label="Save a garden screenshot"
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Save Photo"
+        >
+          <ImageDown className="w-5 h-5 text-emerald-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Photo</span>
+        </button>
+
+        <button
+          onClick={onToggleAmbience}
+          aria-label={ambienceEnabled ? "Turn garden ambience off" : "Turn garden ambience on"}
+          className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all cursor-pointer ${ambienceEnabled ? 'bg-emerald-900/70 text-emerald-100' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+          title="Natural Ambience"
+        >
+          <Music2 className="w-5 h-5 text-emerald-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Ambience</span>
         </button>
       </div>
     </div>

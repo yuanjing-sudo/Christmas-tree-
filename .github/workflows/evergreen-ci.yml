@@ -23,5 +23,7 @@ jobs:
         run: bun install
       - name: Type-check
         run: bun run lint
+      - name: Test garden simulation systems
+        run: bun test
       - name: Build production bundle
         run: bun run build

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles, Sun, CloudSnow, Wind, Droplets, Shield, Volume2, VolumeX, Award, Glasses } from 'lucide-react';
 import { TreeData, WeatherType } from '../types';
+import { WeatherForecastEntry } from '../game/GardenWeatherForecast';
 
 interface HUDProps {
   tree: TreeData;
@@ -11,9 +12,10 @@ interface HUDProps {
   onToggleMute: () => void;
   onEnterXR: () => void;
   xrStatus: 'idle' | 'starting' | 'ready' | 'error';
+  forecast: WeatherForecastEntry[];
 }
 
-export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, onToggleMute, onEnterXR, xrStatus }) => {
+export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, onToggleMute, onEnterXR, xrStatus, forecast }) => {
   const formatTime = (time: number) => {
     const hours = Math.floor(time);
     const mins = Math.floor((time - hours) * 60);
@@ -60,6 +62,16 @@ export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, o
         <span className="text-slate-600">·</span>
         <div className="flex items-center gap-1.5" title="Time of Day">
           <span>{formatTime(timeOfDay)}</span>
+        </div>
+        <span className="text-slate-600">·</span>
+        <div className="flex items-center gap-2" title="Short-range weather outlook">
+          <span className="text-slate-500">Next</span>
+          {forecast.slice(0, 2).map((entry) => (
+            <span key={entry.label} className="flex items-center gap-1 text-slate-300" title={`${entry.label}: ${entry.description} ${entry.careHint}`}>
+              <span>{entry.symbol}</span>
+              <span className="text-[10px]">{entry.label}</span>
+            </span>
+          ))}
         </div>
         <span className="text-slate-600">·</span>
         <div className="flex items-center gap-1.5 text-amber-400" title="Experience Points">

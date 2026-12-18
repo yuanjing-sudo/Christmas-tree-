@@ -1,6 +1,16 @@
 export type GameState = 'title' | 'playing' | 'paused' | 'victory';
 
-export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'present' | 'light';
+export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'present' | 'light' | 'plant';
+
+export type GardenPlantSpecies = 'snowdrop' | 'winter-heather' | 'blue-aster' | 'fern' | 'mushroom' | 'juniper' | 'holly' | 'lavender' | 'blueberry' | 'snowberry' | 'winter-rose' | 'camellia' | 'primrose' | 'dwarf-pine' | 'hebe' | 'red-berry';
+
+export interface GardenPlantPlacement {
+  id: string;
+  species: GardenPlantSpecies;
+  position: { x: number; y: number; z: number };
+  scale: number;
+  rotation: number;
+}
 
 export type GrowthStage = 'seed' | 'germination' | 'seedling' | 'young_tree' | 'mature_tree';
 
@@ -8,6 +18,8 @@ export type WeatherType = 'snow' | 'sunny' | 'windy' | 'frost';
 
 export interface TreeData {
   stage: GrowthStage;
+  /** Selected conifer cultivar; older saves default to Nordmann fir. */
+  speciesId?: string;
   /** Fine-grained visual growth milestone, from 0 (seed) to 30 (evergreen masterpiece). */
   stageIndex?: number;
   age: number; // in simulated days / minutes
@@ -60,4 +72,12 @@ export interface GameSaveData {
   weather: WeatherType;
   timeOfDay: number; // 0 to 24
   xp: number;
+  /** Optional saved progression for the garden objective system. */
+  questProgress?: Record<string, number>;
+  questClaimed?: string[];
+  questMilestones?: string[];
+  /** Player-planted decorative flora; kept separate from ambient procedural plants. */
+  gardenPlants?: GardenPlantPlacement[];
+  achievementIds?: string[];
+  careHistory?: { id: string; action: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe' | 'plant'; timestamp: number; health: number; moisture: number; nutrients: number; pests: number; stageIndex: number }[];
 }

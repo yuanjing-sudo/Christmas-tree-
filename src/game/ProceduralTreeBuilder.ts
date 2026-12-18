@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { TreeData } from '../types';
 import { VoxelEngine, VoxelData } from './VoxelEngine';
+import { getTreeSpeciesProfile } from './TreeSpeciesCatalog';
 
 export class ProceduralTreeBuilder {
   static generateTreeGroup(treeData: TreeData): THREE.Group {
     const group = new THREE.Group();
     const stage = Math.max(0, Math.min(30, treeData.stageIndex ?? fallbackStageIndex(treeData.stage)));
+    const species = getTreeSpeciesProfile(treeData.speciesId);
     const height = Math.max(0.2, treeData.height || 0.2);
     if (stage === 0) {
       group.add(VoxelEngine.createInstancedVoxelMesh(VoxelEngine.generatePineNeedleCluster(0, 0.16, 0, 64, 0x6b4428)));
@@ -22,16 +24,16 @@ export class ProceduralTreeBuilder {
     const trunkRadius = 0.055 + progress * 0.22;
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(trunkRadius * 0.62, trunkRadius * 1.8, height, 9),
-      new THREE.MeshStandardMaterial({ color: 0x654329, roughness: 0.92 })
+      new THREE.MeshStandardMaterial({ color: species.barkColor, roughness: 0.92 })
     );
     trunk.position.y = height / 2; trunk.castShadow = true; group.add(trunk);
     const tiers = Math.max(2, Math.round(2 + progress * 13));
-    const branchCount = Math.max(3, Math.round(3 + progress * 6));
-    const canopyRadius = 0.42 + progress * 1.9;
-    const branchMaterial = new THREE.MeshStandardMaterial({ color: 0x563a25, roughness: 0.95 });
+    const branchCount = Math.max(3, Math.round((3 + progress * 6) * species.branchDensity));
+    const canopyRadius = (0.42 + progress * 1.9) * species.canopySpread;
+    const branchMaterial = new THREE.MeshStandardMaterial({ color: species.branchColor, roughness: 0.95 });
     const foliage: VoxelData[] = [], snow: VoxelData[] = [];
     const coneAnchors: { position: THREE.Vector3; direction: THREE.Vector3 }[] = [];
-    const needlesPerBranch = Math.round(42 + progress * 76);
+    const needlesPerBranch = Math.round((42 + progress * 76) * species.needleDensity);
     for (let tier = 0; tier < tiers; tier++) {
       const t = (tier + 0.55) / tiers, y = Math.max(0.35, 0.32 + t * (height - 0.42));
       const tierRadius = canopyRadius * (1 - t * 0.84);
@@ -39,12 +41,17 @@ export class ProceduralTreeBuilder {
         const angle = (arm / branchCount) * Math.PI * 2 + tier * 0.68;
         const length = tierRadius * (0.76 + seeded(tier * 31 + arm * 7 + stage) * 0.26);
         const start = new THREE.Vector3(0, y, 0);
-        const end = new THREE.Vector3(Math.cos(angle) * length, y - length * (0.16 + progress * 0.12), Math.sin(angle) * length);
+        const end = new THREE.Vector3(Math.cos(angle) * length, y - length * (0.16 + progress * 0.12) * species.branchDroop, Math.sin(angle) * length);
         const direction = end.clone().sub(start);
         const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.012 + progress * 0.026, 0.025 + progress * 0.055, direction.length(), 5), branchMaterial);
         branch.position.copy(start).add(end).multiplyScalar(0.5);
         branch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
-        branch.castShadow = true; group.add(branch);
+        branch.castShadow = true;
+        branch.name = 'branch-flex';
+        branch.userData.windPhase = seeded(tier * 17 + arm * 31 + stage * 3) * Math.PI * 2;
+        branch.userData.windWeight = 0.72 + progress * 0.34;
+        branch.userData.windTier = t;
+        group.add(branch);
         if (stage >= 9) {
           const twigCount = Math.min(5, Math.floor((stage - 7) / 5) + 1);
           for (let twig = 0; twig < twigCount; twig++) {
@@ -53,7 +60,12 @@ export class ProceduralTreeBuilder {
             const twigDirection = twigEnd.clone().sub(point);
             const twigMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.018, twigDirection.length(), 4), branchMaterial);
             twigMesh.position.copy(point).add(twigEnd).multiplyScalar(0.5);
-            twigMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), twigDirection.normalize()); group.add(twigMesh);
+            twigMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), twigDirection.normalize());
+            twigMesh.name = 'twig-flex';
+            twigMesh.userData.windPhase = seeded(tier * 37 + arm * 19 + twig * 13 + stage) * Math.PI * 2;
+            twigMesh.userData.windWeight = 0.9 + progress * 0.5;
+            twigMesh.userData.windTier = t;
+            group.add(twigMesh);
           }
         }
         for (let i = 0; i < needlesPerBranch; i++) {
@@ -70,9 +82,9 @@ export class ProceduralTreeBuilder {
             dx: Math.cos(needleAngle) * (0.78 + along * 0.18),
             dy: needleTilt - along * 0.08,
             dz: Math.sin(needleAngle) * (0.78 + along * 0.18),
-            length: 0.82 + seeded(i * 43 + arm * 5 + tier * 17) * 0.48,
+            length: (0.82 + seeded(i * 43 + arm * 5 + tier * 17) * 0.48) * species.needleLength,
             width: 0.78 + seeded(i * 59 + arm * 13 + tier * 3) * 0.34,
-            color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage)),
+            color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage), species.needlePalette),
           });
           if (stage >= 10 && seeded(i * 17 + tier * 53 + arm * 7 + stage) > 0.68 - progress * 0.12) snow.push({ x: px, y: py + 0.035, z: pz, color: stage >= 24 ? 0xf3f8ff : 0xdcecf5 });
           if (stage >= 24 && coneAnchors.length < 28 && i % 19 === 0 && seeded(i + arm * 7 + tier * 11) > 0.74) {
@@ -175,8 +187,8 @@ function seeded(value: number): number {
   const x = Math.sin(value * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 }
-function foliageColor(value: number): number {
-  if (value > 0.84) return 0x347747;
-  if (value > 0.48) return 0x245f38;
-  return 0x17472c;
+function foliageColor(value: number, palette: [number, number, number] = [0x17472c, 0x245f38, 0x347747]): number {
+  if (value > 0.84) return palette[2];
+  if (value > 0.48) return palette[1];
+  return palette[0];
 }
