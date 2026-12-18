@@ -239,3 +239,45 @@ describe('garden achievements and care history', () => {
     assert.equal(summary.recent.length, 3);
   });
 });
+
+
+describe('progression summaries and edge cases', () => {
+  it('returns a useful empty care-history summary', () => {
+    const summary = summarizeCareHistory([]);
+    assert.equal(summary.totalActions, 0);
+    assert.equal(summary.careStreak, 0);
+    assert.equal(summary.lastWateredAt, null);
+    assert.equal(summary.lastFedAt, null);
+    assert.equal(summary.recent.length, 0);
+  });
+
+  it('keeps the most recent care events in reverse chronological order', () => {
+    const day = 24 * 60 * 60 * 1000;
+    const tree = makeTree();
+    const entries = Array.from({ length: 12 }, (_, index) =>
+      createCareHistoryEntry(index % 2 ? 'feed' : 'water', tree, day + index * 1000),
+    );
+    const summary = summarizeCareHistory(entries);
+    assert.equal(summary.recent.length, 8);
+    assert.ok(summary.recent[0].timestamp > summary.recent[7].timestamp);
+  });
+
+  it('computes gardener levels and active event context', () => {
+    const director = new GardenQuestDirector();
+    const tree = makeTree({ stageIndex: 10 });
+    const snapshot = director.snapshot(360, 'sunny', 12, tree);
+    assert.ok(snapshot.level >= 2);
+    assert.ok(snapshot.xpForNextLevel > 0);
+    assert.equal(snapshot.totalObjectives, director.getAllObjectives().length);
+    assert.equal(snapshot.currentEvent, null);
+  });
+
+  it('preserves objective completion through serialization', () => {
+    const director = new GardenQuestDirector();
+    director.recordAction('water');
+    const restored = new GardenQuestDirector(director.serialize());
+    const objective = restored.getAllObjectives().find((item) => item.id === 'welcome-water');
+    assert.equal(objective?.completed, true);
+    assert.equal(restored.recordAction('water'), 0);
+  });
+});
