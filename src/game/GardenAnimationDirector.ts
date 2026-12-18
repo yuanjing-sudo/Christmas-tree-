@@ -34,7 +34,6 @@ export class GardenAnimationDirector {
   private grass: THREE.Mesh[] = [];
   private mushrooms: THREE.Group[] = [];
   private dew: THREE.Mesh[] = [];
-  private acorns: THREE.Group[] = [];
   private cones: THREE.Mesh[] = [];
   private gifts: THREE.Group[] = [];
   private candyCanes: THREE.Group[] = [];
@@ -72,7 +71,6 @@ export class GardenAnimationDirector {
     this.buildMushrooms();         // 13. bioluminescent mushrooms
     this.buildDew();               // 14. dew beads shimmer
     this.buildLantern();           // 15. hanging lantern sway
-    this.buildAcorns();            // 16. acorns bob
     this.buildPineCones();         // 17. pine cones rotate
     this.buildGifts();             // 18. tiny gifts bob
     this.buildCandyCanes();        // 19. candy canes spin
@@ -98,22 +96,39 @@ export class GardenAnimationDirector {
   }
 
   private buildButterflies() {
-    const wingMat = this.remember(mat(0xf5b6d2, 0x4b1730));
-    const bodyMat = this.remember(mat(0x29213b));
+    const bodyMat = this.remember(mat(0x30263d));
+    const wingMats = [this.remember(mat(0xf6a7c8)), this.remember(mat(0xffd27a)), this.remember(mat(0x8dc9f2))];
+    const spotMat = this.remember(mat(0xfff0d9));
     for (let i = 0; i < this.count(3); i++) {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), bodyMat);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.13, 3, 6), bodyMat);
       body.rotation.x = Math.PI / 2; g.add(body);
+      const head = sphere(0.045, bodyMat); head.position.z = 0.105; g.add(head);
       for (const side of [-1, 1]) {
-        const wing = sphere(0.13, wingMat);
-        wing.scale.set(1, 1.35, 0.18); wing.position.set(side * 0.12, 0.025, 0);
-        wing.userData.side = side; g.add(wing);
+        for (const upper of [true, false]) {
+          const shape = new THREE.Shape();
+          if (upper) {
+            shape.moveTo(0, 0); shape.bezierCurveTo(0.02, 0.2, 0.2, 0.23, 0.23, 0.08);
+            shape.bezierCurveTo(0.25, -0.02, 0.1, -0.07, 0, 0);
+          } else {
+            shape.moveTo(0, 0); shape.bezierCurveTo(0.1, -0.02, 0.18, -0.17, 0.09, -0.22);
+            shape.bezierCurveTo(0.01, -0.25, -0.04, -0.1, 0, 0);
+          }
+          const wing = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), wingMats[i % wingMats.length]);
+          wing.position.set(side * 0.025, upper ? 0.035 : -0.015, 0.015);
+          wing.scale.x = side; wing.userData.side = side; wing.userData.upper = upper; g.add(wing);
+          const spot = sphere(0.022, spotMat);
+          spot.position.set(side * (upper ? 0.13 : 0.075), upper ? 0.09 : -0.105, 0.03);
+          spot.scale.set(1, 1.25, 0.25); g.add(spot);
+        }
+        const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.13, 5), bodyMat);
+        antenna.position.set(side * 0.025, 0.12, 0.12); antenna.rotation.z = side * -0.3; g.add(antenna);
       }
-      const p = this.randomAround(3.4, 1.0, 4.8); g.position.copy(p);
+      g.position.copy(this.randomAround(3.4, 1.0, 4.8));
+      g.userData.perchIndex = i % 7; g.userData.perched = false;
       this.butterflies.push(this.add(g, i * 2.1, 0.8 + Math.random() * 0.5));
     }
   }
-
   private buildFireflies() {
     const material = this.remember(glow(0xc8ff75));
     for (let i = 0; i < this.count(18); i++) {
@@ -254,16 +269,6 @@ export class GardenAnimationDirector {
     g.position.set(3.8, 3.2, 1.5); this.lantern = this.add(g, 0, 0.8);
   }
 
-  private buildAcorns() {
-    const shell = this.remember(mat(0x9b6131)), cap = this.remember(mat(0x59402b));
-    for (let i = 0; i < this.count(6); i++) {
-      const g = new THREE.Group();
-      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), shell); nut.scale.y = 1.25; g.add(nut);
-      const hat = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 5), cap); hat.scale.y = 0.45; hat.position.y = 0.11; g.add(hat);
-      g.position.copy(this.randomAround(3.1, 0.4, 0.8)); this.acorns.push(this.add(g, i * 0.6, 0.7));
-    }
-  }
-
   private buildPineCones() {
     const material = this.remember(mat(0x85512f));
     for (let i = 0; i < this.count(5); i++) {
@@ -390,9 +395,30 @@ export class GardenAnimationDirector {
       if (p.age >= p.life) { this.scene.remove(p.mesh); this.actionParticles.splice(i, 1); }
     }
     this.butterflies.forEach((g, i) => {
-      g.position.set(Math.sin(t * 0.7 + i * 2) * 2.5, 2.3 + Math.sin(t * 2.2 + i) * 0.65, Math.cos(t * 0.55 + i * 2) * 2.3);
-      g.rotation.y = Math.sin(t + i) * 0.8;
-      g.children.slice(1).forEach((wing) => { wing.rotation.z = Math.sin(t * 15 + i) * 0.8 * (wing.userData.side as number); });
+      const cycle = (t * 0.075 + i * 0.31) % 1;
+      const a = (g.userData.perchIndex as number) * Math.PI * 2 / 7;
+      const perch = new THREE.Vector3(Math.cos(a) * 3.05, 0.92, Math.sin(a) * 3.05);
+      const resting = cycle > 0.58 && cycle < 0.82;
+      if (resting) {
+        g.position.lerp(perch, Math.min(1, delta * 2.2));
+        g.userData.perched = true;
+      } else {
+        const flight = new THREE.Vector3(
+          Math.sin(t * 0.55 + i * 2) * 2.5,
+          1.7 + Math.sin(t * 1.4 + i) * 0.5,
+          Math.cos(t * 0.48 + i * 2) * 2.5
+        );
+        if (g.userData.perched) g.position.y += delta * 1.1;
+        g.position.lerp(flight, Math.min(1, delta * 1.3));
+        g.userData.perched = false;
+      }
+      g.rotation.y = Math.atan2(Math.cos(t * 0.48 + i * 2), Math.cos(t * 0.55 + i * 2));
+      g.children.forEach((wing) => {
+        if (wing.userData.side) {
+          const flap = g.userData.perched ? 0.08 : 0.72;
+          wing.rotation.y = (wing.userData.side as number) * Math.sin(t * (g.userData.perched ? 2 : 13) + i) * flap;
+        }
+      });
     });
     this.fireflies.forEach((m, i) => {
       const a = t * 0.35 + i * 0.8;
@@ -430,7 +456,6 @@ export class GardenAnimationDirector {
     this.mushrooms.forEach((g, i) => { const pulse = 0.96 + Math.sin(t * 2 + i) * 0.07; g.scale.setScalar(pulse); });
     this.dew.forEach((m, i) => { m.scale.setScalar(0.75 + (Math.sin(t * 3 + i) + 1) * 0.35); });
     this.lantern.rotation.z = Math.sin(t * 1.3) * 0.14; this.lantern.rotation.x = Math.cos(t * 0.9) * 0.08;
-    this.acorns.forEach((g, i) => { g.position.y = 0.48 + Math.abs(Math.sin(t * 1.7 + i)) * 0.18; g.rotation.z = Math.sin(t + i) * 0.22; });
     this.cones.forEach((m, i) => { m.rotation.y += delta * (0.3 + i * 0.06); m.rotation.z = Math.sin(t + i) * 0.12; });
     this.gifts.forEach((g, i) => { g.position.y = 0.48 + Math.sin(t * 1.8 + i) * 0.08; g.rotation.y = Math.sin(t * 0.7 + i) * 0.12; });
     this.candyCanes.forEach((g, i) => { g.rotation.y += delta * (0.25 + i * 0.06); g.position.y = 1.1 + i * 0.35 + Math.sin(t * 1.3 + i) * 0.08; });
