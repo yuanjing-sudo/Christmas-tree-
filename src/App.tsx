@@ -14,6 +14,7 @@ import { InventoryModal } from './components/InventoryModal';
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('title');
   const [saveData, setSaveData] = useState<GameSaveData>(DEFAULT_SAVE);
+  const [saveReady, setSaveReady] = useState(false);
   const [activeTool, setActiveTool] = useState<ToolType>('water');
   const [muted, setMuted] = useState(false);
   const [xrStatus, setXrStatus] = useState<'idle' | 'starting' | 'ready' | 'error'>('idle');
@@ -22,9 +23,17 @@ export default function App() {
   const [activeModal, setActiveModal] = useState<'none' | 'tree' | 'wildlife' | 'inventory'>('none');
 
   useEffect(() => {
+    let active = true;
     StorageService.loadGame().then((data) => {
-      setSaveData(data);
+      if (active) {
+        setSaveData(data);
+        setSaveReady(true);
+      }
+    }).catch((error) => {
+      console.error('Could not load the saved garden:', error);
+      if (active) setSaveReady(true);
     });
+    return () => { active = false; };
   }, []);
 
   // Advance the living tree while the garden is open. The simulation uses a fixed, capped timestep.
@@ -44,11 +53,14 @@ export default function App() {
 
   // Auto-save periodically
   useEffect(() => {
-    const timer = setInterval(() => {
-      StorageService.saveGame(saveData);
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [saveData]);
+    // Never write the initial default state over an existing save while IndexedDB
+    // is still loading. This also keeps first-run and returning-player paths safe.
+    if (!saveReady) return;
+    const timer = window.setTimeout(() => {
+      StorageService.saveGame(saveData).catch((error) => console.error('Garden auto-save failed:', error));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [saveData, saveReady]);
 
   const handleEnterXR = async () => {
     if (xrStatus === 'starting' || xrStatus === 'ready') return;
