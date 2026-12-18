@@ -2,17 +2,20 @@ import React from 'react';
 import { X, Trees, Shield, Droplets, Sparkles, Award } from 'lucide-react';
 import { TreeData, WeatherType } from '../types';
 import { TreeCareDiagnostics } from '../game/TreeCareDiagnostics';
+import { TREE_SPECIES, getTreeSpeciesProfile } from '../game/TreeSpeciesCatalog';
 import { getGrowthStageName } from '../game/TreeCareEngine';
 
 interface TreePanelProps {
   tree: TreeData;
   xp: number;
   weather: WeatherType;
+  onSelectSpecies: (speciesId: string) => void;
   onClose: () => void;
 }
 
-export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, weather, onClose }) => {
+export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, weather, onSelectSpecies, onClose }) => {
   const report = TreeCareDiagnostics.inspect(tree, weather);
+  const species = getTreeSpeciesProfile(tree.speciesId);
   const severityClass = { critical: 'border-rose-800/60 bg-rose-950/25 text-rose-200', warning: 'border-amber-800/60 bg-amber-950/20 text-amber-100', good: 'border-emerald-800/60 bg-emerald-950/20 text-emerald-100', info: 'border-sky-800/60 bg-sky-950/20 text-sky-100' };
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 select-none">
@@ -44,6 +47,29 @@ export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, weather, onClose
           <div className="flex justify-between items-center bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
             <span className="text-slate-400 text-sm">Tree Height</span>
             <span className="font-semibold text-slate-200">{tree.height.toFixed(1)} meters</span>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-slate-700/50 bg-slate-800/60 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-slate-400">Evergreen species</span>
+              <span className="text-[10px] uppercase tracking-wide text-emerald-300">16 cultivars</span>
+            </div>
+            <select
+              value={species.id}
+              onChange={(event) => onSelectSpecies(event.target.value)}
+              aria-label="Choose evergreen species"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
+            >
+              {TREE_SPECIES.map((option) => <option key={option.id} value={option.id}>{option.commonName}</option>)}
+            </select>
+            <p className="text-xs leading-relaxed text-slate-400">{species.description}</p>
+            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
+              <span>Growth rate <b className="text-slate-200">{Math.round(species.growthRate * 100)}%</b></span>
+              <span>Cold tolerance <b className="text-slate-200">{Math.round(species.frostTolerance * 100)}%</b></span>
+              <span>Drought tolerance <b className="text-slate-200">{Math.round(species.droughtTolerance * 100)}%</b></span>
+              <span>Canopy spread <b className="text-slate-200">{Math.round(species.canopySpread * 100)}%</b></span>
+            </div>
+            <p className="text-[10px] italic text-slate-500">{species.scientificName}</p>
           </div>
 
           <div className="space-y-1.5 bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
