@@ -15,6 +15,7 @@ import { WildlifeDetailSystem } from '../game/WildlifeDetailSystem';
 import { GardenInteractionSystem } from '../game/GardenInteractionSystem';
 import { GardenLightingSystem } from '../game/GardenLightingSystem';
 import { GardenEcologySystem } from '../game/GardenEcologySystem';
+import { SceneQualityController } from '../game/SceneQualityController';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -37,6 +38,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const interactionRef = useRef<GardenInteractionSystem | null>(null);
   const lightingRef = useRef<GardenLightingSystem | null>(null);
   const ecologyRef = useRef<GardenEcologySystem | null>(null);
+  const qualityRef = useRef<SceneQualityController | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -60,6 +62,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       interactionRef.current?.animate(delta);
       lightingRef.current?.animate(delta);
       ecologyRef.current?.animate(delta);
+      qualityRef.current?.update(delta);
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
@@ -67,6 +70,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     worldRef.current = world;
 
     const lowPower = world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches;
+    const quality = new SceneQualityController(world.renderer, { lowPower });
+    qualityRef.current = quality;
     const treeSim = new TreeSimulation(world.scene, lowPower);
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
@@ -213,6 +218,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       interaction.dispose();
       lighting.dispose();
       ecology.dispose();
+      quality.dispose();
       careEffectsRef.current = null;
       gardenEffectsRef.current = null;
       gardenDetailRef.current = null;
@@ -221,6 +227,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       interactionRef.current = null;
       lightingRef.current = null;
       ecologyRef.current = null;
+      qualityRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
