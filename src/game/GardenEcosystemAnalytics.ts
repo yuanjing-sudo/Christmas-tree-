@@ -58,12 +58,13 @@ export class GardenEcosystemAnalytics {
     const weatherScore = weather === 'sunny' ? 86 : weather === 'windy' ? 70 : weather === 'snow' ? 62 : 66;
 
     const factors: EcosystemFactor[] = [
-      { id: 'canopy', label: 'Canopy shelter', score: shelterScore, weight: 0.24, explanation: 'Mature branches provide perches and sheltered nesting space.' },
-      { id: 'plants', label: 'Plant diversity', score: plantDiversity, weight: 0.2, explanation: 'Different ground plants create varied habitat and seasonal resources.' },
-      { id: 'pollinators', label: 'Pollinator food', score: pollinatorSupport, weight: 0.18, explanation: 'Flowering plants provide nectar and pollen for visiting insects.' },
-      { id: 'food', label: 'Food resources', score: foodScore, weight: 0.16, explanation: 'Flowers, berries and seed-bearing growth support small visitors.' },
+      { id: 'canopy', label: 'Canopy shelter', score: shelterScore, weight: 0.22, explanation: 'Mature branches provide perches and sheltered nesting space.' },
+      { id: 'plants', label: 'Plant diversity', score: plantDiversity, weight: 0.18, explanation: 'Different ground plants create varied habitat and seasonal resources.' },
+      { id: 'pollinators', label: 'Pollinator food', score: pollinatorSupport, weight: 0.17, explanation: 'Flowering plants provide nectar and pollen for visiting insects.' },
+      { id: 'food', label: 'Food resources', score: foodScore, weight: 0.15, explanation: 'Flowers, berries and seed-bearing growth support small visitors.' },
       { id: 'soil', label: 'Soil condition', score: soilScore, weight: 0.14, explanation: 'Healthy soil and balanced moisture support the whole garden.' },
       { id: 'wildlife', label: 'Wildlife activity', score: wildlifePresence, weight: 0.08, explanation: 'Birds, nests and small mammals indicate habitat use.' },
+      { id: 'weather', label: 'Weather conditions', score: weatherScore, weight: 0.06, explanation: 'Weather affects how comfortable the garden is for visiting wildlife.' },
     ];
     const biodiversityScore = Math.round(factors.reduce((sum, factor) => sum + factor.score * factor.weight, 0));
     const recommendations: EcosystemRecommendation[] = [];
