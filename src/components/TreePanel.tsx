@@ -3,6 +3,7 @@ import { X, Trees, Shield, Droplets, Sparkles, Award } from 'lucide-react';
 import { TreeData, WeatherType } from '../types';
 import { TreeCareDiagnostics } from '../game/TreeCareDiagnostics';
 import { TREE_SPECIES, getTreeSpeciesProfile } from '../game/TreeSpeciesCatalog';
+import { getGrowthNarrative } from '../game/TreeGrowthNarrative';
 import { getGrowthStageName } from '../game/TreeCareEngine';
 
 interface TreePanelProps {
@@ -16,6 +17,7 @@ interface TreePanelProps {
 export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, weather, onSelectSpecies, onClose }) => {
   const report = TreeCareDiagnostics.inspect(tree, weather);
   const species = getTreeSpeciesProfile(tree.speciesId);
+  const narrative = getGrowthNarrative(tree.stageIndex ?? 0);
   const severityClass = { critical: 'border-rose-800/60 bg-rose-950/25 text-rose-200', warning: 'border-amber-800/60 bg-amber-950/20 text-amber-100', good: 'border-emerald-800/60 bg-emerald-950/20 text-emerald-100', info: 'border-sky-800/60 bg-sky-950/20 text-sky-100' };
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 select-none">
@@ -47,6 +49,17 @@ export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, weather, onSelec
           <div className="flex justify-between items-center bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
             <span className="text-slate-400 text-sm">Tree Height</span>
             <span className="font-semibold text-slate-200">{tree.height.toFixed(1)} meters</span>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3.5">
+            <div className="text-sm font-semibold text-emerald-200">{narrative.title}</div>
+            <p className="text-xs leading-relaxed text-slate-300">{narrative.description}</p>
+            <div className="border-t border-emerald-900/50 pt-2">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">Botanical development</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{narrative.botanicalChange}</p>
+              <div className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Care note</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{narrative.careHint}</p>
+            </div>
           </div>
 
           <div className="space-y-2 rounded-xl border border-slate-700/50 bg-slate-800/60 p-3.5">
