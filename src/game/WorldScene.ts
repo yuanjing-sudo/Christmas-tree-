@@ -372,7 +372,9 @@ export class WorldScene {
         materials.forEach((material) => material.dispose());
       }
     });
+    this.scene.environment?.dispose();
     this.renderer.dispose();
+    this.renderer.domElement.remove();
   }
 
   private onWindowResize = () => {
