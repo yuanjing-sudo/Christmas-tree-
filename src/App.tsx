@@ -194,7 +194,7 @@ export default function App() {
       )}
 
       {activeModal === 'wildlife' && (
-        <WildlifePanel wildlife={saveData.wildlife} onClose={() => setActiveModal('none')} />
+        <WildlifePanel wildlife={saveData.wildlife} tree={saveData.tree} plants={saveData.gardenPlants ?? []} weather={saveData.weather} onClose={() => setActiveModal('none')} />
       )}
 
       {activeModal === 'quests' && (
