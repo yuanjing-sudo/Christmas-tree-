@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2 } from 'lucide-react';
-import { ToolType } from '../types';
+import { ToolType, GardenPlantSpecies } from '../types';
+import { GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 
 interface ControlDockProps {
   activeTool: ToolType;
@@ -10,6 +11,8 @@ interface ControlDockProps {
   onOpenWildlifePanel: () => void;
   onOpenQuests: () => void;
   onCycleCamera: () => void;
+  plantSpecies: GardenPlantSpecies;
+  onSelectPlantSpecies: (species: GardenPlantSpecies) => void;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -20,6 +23,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onOpenWildlifePanel,
   onOpenQuests,
   onCycleCamera,
+  plantSpecies,
+  onSelectPlantSpecies,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -54,6 +59,19 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           collapsed ? 'opacity-0 translate-y-10 pointer-events-none h-0 p-0 overflow-hidden' : 'opacity-100 translate-y-0'
         }`}
       >
+        {activeTool === 'plant' && (
+          <div className="flex min-w-[132px] flex-col gap-1 px-2">
+            <span className="text-[10px] font-medium text-slate-400">Plant species</span>
+            <select
+              value={plantSpecies}
+              onChange={(event) => onSelectPlantSpecies(event.target.value as GardenPlantSpecies)}
+              aria-label="Choose plant species"
+              className="max-w-[150px] rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-[11px] text-white"
+            >
+              {GARDEN_PLANT_CATALOG.map((plant) => <option key={plant.id} value={plant.id}>{plant.name}</option>)}
+            </select>
+          </div>
+        )}
         {tools.map((tool) => {
           const isActive = activeTool === tool.id;
           return (
