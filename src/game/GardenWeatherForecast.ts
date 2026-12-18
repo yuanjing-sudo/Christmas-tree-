@@ -45,7 +45,7 @@ export function getGardenWeatherForecast(
   const baseHour = Math.floor(hour);
   const safeCount = Math.max(1, Math.min(6, Math.round(count)));
   for (let i = 1; i <= safeCount; i++) {
-    const seed = Math.floor(treeAge * 1000) + baseHour * 31 + i * 97;
+    const seed = Math.floor(treeAge) * 17 + baseHour * 31 + i * 97;
     const choices = TRANSITIONS[previous];
     const roll = stableNoise(seed);
     const next = choices[Math.floor(roll * choices.length)] ?? previous;
