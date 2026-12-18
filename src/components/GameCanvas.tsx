@@ -99,14 +99,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
             xp: prev.xp + 15,
             tree: TreeCareEngine.water(prev.tree),
           }));
-        } else if (activeToolRef.current === 'ornament' || activeToolRef.current === 'light') {
+        } else if (activeToolRef.current === 'ornament' || activeToolRef.current === 'present' || activeToolRef.current === 'light') {
           soundManager.playChime(880, 0.4);
           // Place ornament at clicked branch position
           onUpdateSaveRef.current((prev) => {
             const types: ('red_bauble' | 'gold_bauble' | 'silver_bauble' | 'blue_bauble' | 'bell' | 'candy_cane' | 'snowflake' | 'present' | 'star_topper')[] = [
               'red_bauble', 'gold_bauble', 'silver_bauble', 'blue_bauble', 'bell', 'candy_cane', 'snowflake', 'present',
             ];
-            const randomType = activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * types.length)];
+            const randomType = activeToolRef.current === 'present' ? 'present' : activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * (types.length - 1))];
             gardenEffectsRef.current?.playDecoration(point.clone());
           const newOrnament = {
               id: 'orn_' + Date.now(),
