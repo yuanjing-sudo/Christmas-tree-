@@ -1,0 +1,145 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { TreeCareEngine, GROWTH_STAGES, MAX_GROWTH_STAGE } from '../TreeCareEngine';
+import { TreeCareDiagnostics } from '../TreeCareDiagnostics';
+import { GardenQuestDirector } from '../GardenQuestDirector';
+import { TREE_SPECIES, getTreeSpeciesProfile } from '../TreeSpeciesCatalog';
+import { getGrowthNarrative, getAllGrowthNarratives } from '../TreeGrowthNarrative';
+import { TreeData } from '../../types';
+
+function makeTree(overrides: Partial<TreeData> = {}): TreeData {
+  return {
+    stage: 'seedling',
+    stageIndex: 6,
+    age: 2,
+    health: 82,
+    moisture: 66,
+    nutrients: { nitrogen: 72, phosphorus: 68, potassium: 74 },
+    pests: 4,
+    growthProgress: 25,
+    branchesCount: 10,
+    height: 1.4,
+    speciesId: 'nordmann-fir',
+    ...overrides,
+  };
+}
+
+describe('evergreen growth progression', () => {
+  it('keeps the 31 named milestones in a stable order', () => {
+    assert.equal(GROWTH_STAGES.length, 31);
+    assert.equal(MAX_GROWTH_STAGE, 30);
+    assert.equal(GROWTH_STAGES[0], 'A Seed of Promise');
+    assert.equal(GROWTH_STAGES[30], 'The Evergreen Masterpiece');
+  });
+
+  it('clamps narrative lookup to the supported growth range', () => {
+    assert.equal(getGrowthNarrative(-8).stage, 0);
+    assert.equal(getGrowthNarrative(500).stage, 30);
+    assert.equal(getAllGrowthNarratives().length, 31);
+  });
+
+  it('advances age without allowing negative time to reverse growth', () => {
+    const tree = makeTree();
+    const advanced = TreeCareEngine.advance(tree, 5, 'sunny');
+    const unchanged = TreeCareEngine.advance(tree, -10, 'sunny');
+    assert.ok(advanced.age > tree.age);
+    assert.equal(unchanged.age, tree.age);
+    assert.ok(advanced.moisture < tree.moisture);
+  });
+
+  it('does not let care meters exceed their bounds', () => {
+    const tree = makeTree({
+      moisture: 98,
+      health: 99,
+      nutrients: { nitrogen: 95, phosphorus: 96, potassium: 97 },
+      pests: 2,
+    });
+    const watered = TreeCareEngine.water(tree);
+    const fed = TreeCareEngine.fertilize(watered);
+    assert.ok(fed.moisture <= 100);
+    assert.ok(fed.health <= 100);
+    assert.ok(fed.nutrients.nitrogen <= 100);
+    assert.ok(fed.nutrients.phosphorus <= 100);
+    assert.ok(fed.nutrients.potassium <= 100);
+  });
+});
+
+describe('tree care diagnostics', () => {
+  it('reports a healthy tree as thriving or stable', () => {
+    const report = TreeCareDiagnostics.inspect(makeTree(), 'snow');
+    assert.ok(report.overallScore >= 56);
+    assert.ok(['thriving', 'stable'].includes(report.condition));
+  });
+
+  it('prioritizes critical hydration and nutrient issues', () => {
+    const report = TreeCareDiagnostics.inspect(makeTree({
+      health: 22,
+      moisture: 5,
+      nutrients: { nitrogen: 8, phosphorus: 12, potassium: 10 },
+      pests: 72,
+    }), 'sunny');
+    assert.equal(report.condition, 'critical');
+    assert.ok(report.recommendations.some((item) => item.severity === 'critical'));
+    assert.ok(report.recommendations[0].score >= report.recommendations[report.recommendations.length - 1].score);
+  });
+
+  it('does not mutate the tree passed into the diagnostic engine', () => {
+    const tree = makeTree();
+    const before = JSON.stringify(tree);
+    TreeCareDiagnostics.inspect(tree, 'windy');
+    assert.equal(JSON.stringify(tree), before);
+  });
+});
+
+describe('evergreen species catalogue', () => {
+  it('provides unique identifiers and complete visual profiles', () => {
+    const ids = TREE_SPECIES.map((species) => species.id);
+    assert.equal(new Set(ids).size, ids.length);
+    assert.ok(TREE_SPECIES.length >= 16);
+    TREE_SPECIES.forEach((species) => {
+      assert.ok(species.commonName.length > 2);
+      assert.ok(species.scientificName.length > 2);
+      assert.equal(species.needlePalette.length, 3);
+      assert.ok(species.canopySpread > 0);
+      assert.ok(species.branchDensity > 0);
+      assert.ok(species.needleDensity > 0);
+    });
+  });
+
+  it('falls back to Nordmann fir for missing or unknown IDs', () => {
+    assert.equal(getTreeSpeciesProfile().id, 'nordmann-fir');
+    assert.equal(getTreeSpeciesProfile('not-a-real-tree').id, 'nordmann-fir');
+  });
+});
+
+describe('garden quest progression', () => {
+  it('rewards a completed objective once and only once', () => {
+    const quests = new GardenQuestDirector();
+    assert.equal(quests.recordAction('water'), 20);
+    assert.equal(quests.recordAction('water'), 0);
+    assert.equal(quests.getAllObjectives().find((item) => item.id === 'welcome-water')?.completed, true);
+  });
+
+  it('persists objective progress and claimed rewards', () => {
+    const first = new GardenQuestDirector();
+    first.recordAction('decorate');
+    const saved = first.serialize();
+    const restored = new GardenQuestDirector(saved);
+    assert.equal(restored.getAllObjectives().find((item) => item.id === 'welcome-decorate')?.progress, 1);
+    assert.equal(restored.recordAction('decorate'), 0);
+  });
+
+  it('tracks weather changes and only awards progress for actual changes', () => {
+    const quests = new GardenQuestDirector();
+    assert.equal(quests.syncWeather('snow'), 0);
+    assert.equal(quests.syncWeather('sunny'), 45);
+    assert.equal(quests.syncWeather('sunny'), 0);
+  });
+
+  it('returns an active event only when weather, time and stage match', () => {
+    const quests = new GardenQuestDirector();
+    const tree = makeTree({ stageIndex: 10 });
+    assert.equal(quests.currentEvent('frost', 7, tree)?.id, 'crystal-morning');
+    assert.equal(quests.currentEvent('windy', 12, tree), null);
+  });
+});
