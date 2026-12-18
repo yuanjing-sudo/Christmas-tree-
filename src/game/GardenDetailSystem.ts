@@ -316,7 +316,8 @@ export class GardenDetailSystem {
       }
       group.rotation.y = this.random() * TAU;
       this.root.add(group);
-      this.patches.push({ mesh: group.children[0] as THREE.Mesh, baseScale: group.scale.clone(), phase: this.random() * TAU });
+      const patchMesh = group.children[0] as THREE.Mesh;
+      this.patches.push({ mesh: patchMesh, baseScale: patchMesh.scale.clone(), phase: this.random() * TAU });
     }
   }
 
