@@ -84,7 +84,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [saveData, saveReady]);
 
-  const handleGardenAction = (kind: GardenObjectiveKind) => {
+  const handleGardenAction = (kind: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe') => {
     const reward = questDirectorRef.current.recordAction(kind, 1);
     const state = questDirectorRef.current.serialize();
     const nextXp = saveData.xp + reward;
