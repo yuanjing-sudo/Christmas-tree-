@@ -51,6 +51,17 @@ describe('expanded garden interactions', () => {
     assert.equal(scene.children.length, 0);
   });
 
+  it('keeps the expanded planting catalogue unique and fully described', () => {
+    const ids = GARDEN_PLANT_CATALOG.map((plant) => plant.id);
+    assert.equal(GARDEN_PLANT_CATALOG.length, 16);
+    assert.equal(new Set(ids).size, ids.length);
+    GARDEN_PLANT_CATALOG.forEach((plant) => {
+      assert.ok(plant.name.length > 2);
+      assert.ok(plant.description.length > 12);
+      assert.ok(plant.color > 0);
+    });
+  });
+
   it('moves the camera smoothly between named views', () => {
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
     camera.position.set(0, 5, 10);
