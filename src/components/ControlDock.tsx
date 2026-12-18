@@ -34,6 +34,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
       {/* Collapse Toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? 'Show garden controls' : 'Hide garden controls'}
         className="pointer-events-auto mb-2 px-3 py-1 bg-slate-900/80 hover:bg-slate-800 text-slate-300 rounded-t-lg border-t border-x border-slate-800 text-xs font-medium flex items-center gap-1.5 shadow-lg transition-colors cursor-pointer"
       >
         <span>{collapsed ? 'Show Controls' : 'Hide Controls'}</span>
@@ -52,6 +54,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             <button
               key={tool.id}
               onClick={() => onSelectTool(tool.id)}
+              aria-pressed={isActive}
+              aria-label={`${tool.name} tool`}
               className={`flex flex-col items-center gap-1 px-3 py-3 sm:py-2 rounded-xl transition-all cursor-pointer min-w-[68px] touch-manipulation ${
                 isActive
                   ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/50 scale-105'
@@ -69,6 +73,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
         <button
           onClick={onOpenInventory}
+          aria-label="Open inventory"
           className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
           title="Inventory"
         >
@@ -78,6 +83,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
         <button
           onClick={onOpenTreePanel}
+          aria-label="Open tree status"
           className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
           title="Tree Status"
         >
@@ -87,6 +93,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
         <button
           onClick={onOpenWildlifePanel}
+          aria-label="Open ecosystem status"
           className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
           title="Ecosystem"
         >
