@@ -32,6 +32,15 @@ export default defineConfig(() => {
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+      exclude: ['xrblocks'],
+    },
+    build: {
+      rollupOptions: {
+        external: [
+          '@google/genai', 'openai', '@mediapipe/tasks-vision', '@mediapipe/tasks-audio',
+          '@sparkjsdev/spark', '@litertjs/core', 'lit', 'three-mesh-bvh', 'three-pathfinding',
+        ],
+      },
     },
     resolve: {
       dedupe: ['react', 'react-dom'],
