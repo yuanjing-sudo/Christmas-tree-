@@ -3,7 +3,6 @@ import { GameState, GameSaveData, ToolType } from './types';
 import { StorageService, DEFAULT_SAVE } from './services/StorageService';
 import { soundManager } from './audio/SoundManager';
 import { TreeCareEngine } from './game/TreeCareEngine';
-import { startXRExperience } from './game/XRExperience';
 import { TitleScreen } from './components/TitleScreen';
 import { HUD } from './components/HUD';
 import { ControlDock } from './components/ControlDock';
@@ -54,7 +53,13 @@ export default function App() {
   const handleEnterXR = async () => {
     if (xrStatus === 'starting' || xrStatus === 'ready') return;
     setXrStatus('starting');
-    try { await startXRExperience(saveData); setXrStatus('ready'); }
+    try {
+      // Load XR Blocks only when the player explicitly enters XR. Importing the
+      // XR runtime during normal page startup can fail on browsers without WebXR.
+      const { startXRExperience } = await import('./game/XRExperience');
+      await startXRExperience(saveData);
+      setXrStatus('ready');
+    }
     catch (error) { console.error('XR Blocks could not start:', error); setXrStatus('error'); }
   };
 
