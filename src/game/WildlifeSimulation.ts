@@ -3,7 +3,7 @@ import { WildlifeData } from '../types';
 
 type Bird = { group: THREE.Group; left: THREE.Group; right: THREE.Group; phase: number; orbit: number; perch: THREE.Vector3 };
 type Nest = { group: THREE.Group; twigs: number; timer: number };
-type Squirrel = { group: THREE.Group; tail: THREE.Mesh; timer: number; phase: number; angle: number };
+type Squirrel = { group: THREE.Group; tail: THREE.Group; head: THREE.Group; ears: THREE.Group[]; paws: THREE.Group[]; timer: number; phase: number; angle: number; idleOffset: number };
 
 export class WildlifeSimulation {
   private root = new THREE.Group();
@@ -55,15 +55,95 @@ export class WildlifeSimulation {
 
   private addSquirrel(index: number) {
     const group = new THREE.Group();
-    const fur = new THREE.MeshStandardMaterial({ color: 0x8b542e, roughness: 0.9 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), fur);
-    body.scale.set(0.8, 1.15, 1.3); body.position.y = 0.18; group.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), fur);
-    head.position.set(0, 0.36, 0.15); group.add(head);
-    const tail = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.075, 6, 10, Math.PI * 1.65), fur);
-    tail.position.set(0, 0.38, -0.22); tail.rotation.x = -0.7; group.add(tail);
+    // Warm, layered squirrel coat: chestnut guard fur, russet highlights and a
+    // soft cream underside. Smooth high-resolution forms avoid the old lumpy look.
+    const fur = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x9b6038 : 0xa9673b, roughness: 0.94 });
+    const furLight = new THREE.MeshStandardMaterial({ color: 0xc98550, roughness: 0.92 });
+    const cream = new THREE.MeshStandardMaterial({ color: 0xf1dfc5, roughness: 1 });
+    const innerEar = new THREE.MeshStandardMaterial({ color: 0xd58c83, roughness: 0.9 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x211a17, roughness: 0.22 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0x56352e, roughness: 0.45 });
+    const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const sphere = (mat: THREE.Material, scale: [number, number, number], pos: [number, number, number], parent: THREE.Group) => {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+      mesh.scale.set(...scale); mesh.position.set(...pos); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+    };
+
+    // Compact seated body with a clearly readable cream bib.
+    sphere(fur, [0.205, 0.285, 0.19], [0, 0.29, -0.015], group);
+    sphere(cream, [0.145, 0.205, 0.035], [0, 0.29, 0.148], group);
+    // Small haunches and feet.
+    for (const side of [-1, 1]) {
+      sphere(furLight, [0.105, 0.125, 0.12], [side * 0.145, 0.13, -0.015], group);
+      const foot = new THREE.Group(); foot.position.set(side * 0.13, 0.055, 0.105); group.add(foot);
+      sphere(cream, [0.065, 0.045, 0.105], [0, 0, 0.025], foot);
+      for (let toe = -1; toe <= 1; toe++) sphere(cream, [0.018, 0.025, 0.045], [toe * 0.027, -0.002, 0.105], foot);
+    }
+
+    // Head sits forward and slightly oversized for a sweet, alert expression.
+    const head = new THREE.Group(); head.position.set(0, 0.53, 0.105); group.add(head);
+    sphere(fur, [0.205, 0.19, 0.19], [0, 0, 0], head);
+    // Cream cheeks and muzzle pads, with a tiny triangular nose.
+    sphere(cream, [0.105, 0.075, 0.075], [-0.065, -0.075, 0.145], head);
+    sphere(cream, [0.105, 0.075, 0.075], [0.065, -0.075, 0.145], head);
+    sphere(cream, [0.075, 0.055, 0.045], [0, -0.12, 0.19], head);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 12), noseMat);
+    nose.scale.set(1.15, 0.78, 0.8); nose.position.set(0, -0.045, 0.226); head.add(nose);
+    // Large glossy eyes with tiny catchlights.
+    for (const side of [-1, 1]) {
+      sphere(dark, [0.027, 0.038, 0.018], [side * 0.105, 0.035, 0.168], head);
+      sphere(glint, [0.009, 0.012, 0.006], [side * 0.112, 0.049, 0.184], head);
+    }
+    // Rounded ears with inset pink inner surfaces.
+    const ears: THREE.Group[] = [];
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Group(); ear.position.set(side * 0.135, 0.145, -0.005); ear.rotation.z = side * -0.18; head.add(ear);
+      sphere(furLight, [0.072, 0.105, 0.045], [0, 0.045, 0], ear);
+      sphere(innerEar, [0.042, 0.068, 0.012], [0, 0.048, 0.039], ear);
+      ears.push(ear);
+    }
+    // Forepaws held neatly against the chest.
+    const paws: THREE.Group[] = [];
+    for (const side of [-1, 1]) {
+      const paw = new THREE.Group(); paw.position.set(side * 0.105, 0.32, 0.17); group.add(paw);
+      sphere(furLight, [0.052, 0.105, 0.055], [0, 0, 0], paw);
+      sphere(cream, [0.042, 0.052, 0.027], [0, -0.075, 0.025], paw);
+      paws.push(paw);
+    }
+
+    // A large plush plume, built as a smooth tapered curved tube rather than
+    // a torus or overlapping blobs. The tip curls gently forward.
+    const tail = new THREE.Group(); tail.position.set(0, 0.32, -0.16); group.add(tail);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-0.02, 0.18, -0.035),
+      new THREE.Vector3(-0.015, 0.39, -0.055),
+      new THREE.Vector3(0.055, 0.56, -0.025),
+      new THREE.Vector3(0.16, 0.58, 0.015),
+      new THREE.Vector3(0.205, 0.48, 0.045),
+    ]);
+    const tailGeo = new THREE.TubeGeometry(curve, 28, 0.105, 12, false);
+    const tailMesh = new THREE.Mesh(tailGeo, fur); tailMesh.castShadow = true; tailMesh.receiveShadow = true; tail.add(tailMesh);
+    // Soft lighter edging follows the outer curve like natural tail fur.
+    const edgeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.055, 0.12, 0.012),
+      new THREE.Vector3(-0.09, 0.31, 0.005),
+      new THREE.Vector3(-0.07, 0.49, 0.012),
+      new THREE.Vector3(0.02, 0.63, 0.035),
+      new THREE.Vector3(0.13, 0.62, 0.055),
+    ]);
+    const edge = new THREE.Mesh(new THREE.TubeGeometry(edgeCurve, 24, 0.027, 8, false), furLight);
+    edge.castShadow = true; tail.add(edge);
+
+    // Fine whiskers, subtle and short so the face stays clean at game scale.
+    const whiskerMat = new THREE.LineBasicMaterial({ color: 0xd8c7ad, transparent: true, opacity: 0.72 });
+    for (const side of [-1, 1]) for (let w = 0; w < 2; w++) {
+      const points = [new THREE.Vector3(side * 0.075, -0.085 - w * 0.025, 0.18), new THREE.Vector3(side * 0.19, -0.07 - w * 0.045, 0.19)];
+      head.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), whiskerMat));
+    }
+
     group.position.set(2.1, 0.37, 1.2); this.root.add(group);
-    this.squirrels.push({ group, tail, timer: 4 + index, phase: 0, angle: index * 2.1 });
+    this.squirrels.push({ group, tail, head, ears, paws, timer: 4 + index, phase: 0, angle: index * 2.1, idleOffset: index * 1.7 });
   }
 
   update(delta: number, data: WildlifeData) {
@@ -99,7 +179,15 @@ export class WildlifeSimulation {
         // Squirrels forage and pause; seeds remain attached to mature branches, never littering the soil.
       }
       if (s.phase !== 1) s.group.scale.set(1, 1, 1);
-      s.tail.rotation.x = -0.7 + Math.sin(this.elapsed * 4 + i) * 0.18;
+      const breathe = Math.sin(this.elapsed * 2.4 + s.idleOffset);
+      s.group.position.y += breathe * 0.008;
+      s.head.rotation.y = Math.sin(this.elapsed * 0.75 + s.idleOffset) * 0.09;
+      s.head.rotation.x = Math.sin(this.elapsed * 1.15 + s.idleOffset) * 0.035;
+      s.tail.rotation.x = Math.sin(this.elapsed * 2.1 + s.idleOffset) * 0.09;
+      s.tail.rotation.z = Math.sin(this.elapsed * 1.6 + s.idleOffset) * 0.12;
+      s.ears[0].rotation.z = -0.18 + Math.sin(this.elapsed * 1.3 + s.idleOffset) * 0.035;
+      s.ears[1].rotation.z = 0.18 + Math.sin(this.elapsed * 1.3 + s.idleOffset + 0.4) * 0.035;
+      s.paws.forEach((paw, p) => { paw.rotation.x = Math.sin(this.elapsed * 1.8 + s.idleOffset + p) * 0.045; });
     });
     this.root.scale.setScalar(data.ecosystemHealth < 20 ? 0.98 : 1);
   }
