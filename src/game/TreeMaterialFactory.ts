@@ -1,0 +1,171 @@
+import * as THREE from 'three';
+
+type TextureSet = {
+  color: THREE.DataTexture;
+  normal: THREE.DataTexture;
+  roughness: THREE.DataTexture;
+};
+
+type Palette = {
+  base: number;
+  light: number;
+  dark: number;
+};
+
+const textureCache = new Map<string, TextureSet>();
+const materialCache = new Map<string, THREE.MeshStandardMaterial>();
+const SIZE = 128;
+const clamp = (v: number, lo = 0, hi = 255) => Math.max(lo, Math.min(hi, v));
+const fract = (v: number) => v - Math.floor(v);
+
+/** Deterministic hash noise; no image downloads, DOM canvas, or external assets. */
+function hash(x: number, y: number, seed: number) {
+  return fract(Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453);
+}
+function smoothNoise(x: number, y: number, seed: number) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy, seed), b = hash(ix + 1, iy, seed);
+  const c = hash(ix, iy + 1, seed), d = hash(ix + 1, iy + 1, seed);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a, b, ux), THREE.MathUtils.lerp(c, d, ux), uy);
+}
+function fbm(x: number, y: number, seed: number) {
+  let sum = 0, amplitude = 0.55, frequency = 1, norm = 0;
+  for (let octave = 0; octave < 5; octave++) {
+    sum += smoothNoise(x * frequency, y * frequency, seed + octave * 19) * amplitude;
+    norm += amplitude;
+    amplitude *= 0.5;
+    frequency *= 2.03;
+  }
+  return sum / norm;
+}
+function makeDataTexture(data: Uint8Array, channels = 4) {
+  const format = channels === 3 ? THREE.RGBFormat : THREE.RGBAFormat;
+  const texture = new THREE.DataTexture(data, SIZE, SIZE, format, THREE.UnsignedByteType);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+function unpack(hex: number): [number, number, number] {
+  const color = new THREE.Color(hex);
+  return [color.r * 255, color.g * 255, color.b * 255];
+}
+function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
+  const key = `${kind}:${palette.base}:${palette.light}:${palette.dark}:${seed}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+  const base = unpack(palette.base), light = unpack(palette.light), dark = unpack(palette.dark);
+  const color = new Uint8Array(SIZE * SIZE * 4);
+  const normal = new Uint8Array(SIZE * SIZE * 4);
+  const rough = new Uint8Array(SIZE * SIZE * 4);
+  const heightField = new Float32Array(SIZE * SIZE);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const i = y * SIZE + x, p = i * 4;
+      const u = x / SIZE, v = y / SIZE;
+      const broad = fbm(u * 5, v * 5, seed);
+      const fine = fbm(u * 31, v * 31, seed + 7);
+      const grain = hash(x, y, seed + 13);
+      let relief = broad * 0.48 + fine * 0.32 + grain * 0.2;
+      if (kind === 'bark') {
+        const vertical = Math.abs(Math.sin((u * 15 + smoothNoise(u * 4, v * 3, seed)) * Math.PI));
+        relief = relief * 0.55 + (1 - vertical) * 0.45;
+      } else if (kind === 'needle') {
+        const rib = Math.pow(Math.max(0, Math.cos((u * 8 + v * 0.7) * Math.PI)), 8);
+        relief = relief * 0.48 + rib * 0.52;
+      } else if (kind === 'snow') {
+        const crystal = Math.max(0, Math.sin((u * 17 + v * 13) * Math.PI)) * 0.08;
+        relief = relief * 0.78 + crystal;
+      } else if (kind === 'wood') {
+        const rings = Math.sin((Math.sqrt((u - 0.5) ** 2 + (v - 0.5) ** 2) * 48 + fine * 3) * Math.PI);
+        relief = relief * 0.65 + (rings * 0.5 + 0.5) * 0.35;
+      }
+      heightField[i] = relief;
+      const variation = (relief - 0.5) * (kind === 'bark' ? 72 : kind === 'needle' ? 48 : 28);
+      const cracks = kind === 'bark' && hash(Math.floor(x / 3), Math.floor(y / 5), seed + 31) > 0.965 ? -34 : 0;
+      for (let c = 0; c < 3; c++) {
+        const tint = variation + cracks;
+        const mix = relief > 0.5 ? (relief - 0.5) * 1.35 : (0.5 - relief) * 1.35;
+        const target = relief > 0.5 ? light[c] : dark[c];
+        color[p + c] = clamp(base[c] * (1 - mix) + target * mix + tint * 0.22);
+      }
+      color[p + 3] = 255;
+      rough[p] = clamp(kind === 'snow' ? 190 + fine * 55 : kind === 'needle' ? 145 + fine * 70 : 205 + fine * 42);
+      rough[p + 1] = rough[p + 2] = 0;
+      rough[p + 3] = 255;
+    }
+  }
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const i = y * SIZE + x, p = i * 4;
+      const left = heightField[y * SIZE + Math.max(0, x - 1)];
+      const right = heightField[y * SIZE + Math.min(SIZE - 1, x + 1)];
+      const up = heightField[Math.max(0, y - 1) * SIZE + x];
+      const down = heightField[Math.min(SIZE - 1, y + 1) * SIZE + x];
+      const nx = clamp(128 - (right - left) * 7200, 0, 255);
+      const ny = clamp(128 - (down - up) * 7200, 0, 255);
+      normal[p] = nx; normal[p + 1] = ny; normal[p + 2] = 245; normal[p + 3] = 255;
+    }
+  }
+  const set = {
+    color: makeDataTexture(color),
+    normal: makeDataTexture(normal),
+    roughness: makeDataTexture(rough),
+  };
+  set.color.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, set);
+  return set;
+}
+
+function materialFrom(kind: string, palette: Palette, seed: number, options: Partial<THREE.MeshStandardMaterialParameters> = {}) {
+  const key = `${kind}:${palette.base}:${palette.light}:${palette.dark}:${seed}`;
+  const existing = materialCache.get(key);
+  if (existing) return existing;
+  const maps = buildSet(kind, palette, seed);
+  const material = new THREE.MeshStandardMaterial({
+    map: maps.color,
+    normalMap: maps.normal,
+    roughnessMap: maps.roughness,
+    roughness: 0.88,
+    metalness: 0,
+    ...options,
+  });
+  material.name = `procedural-${kind}-pbr`;
+  materialCache.set(key, material);
+  return material;
+}
+
+/**
+ * Shared procedural PBR material library. Maps are generated from seeded
+ * multi-octave noise and contain color, tangent-space normal and roughness data.
+ * Materials are cached because many branches and needles share the same maps.
+ */
+export class TreeMaterialFactory {
+  static createBarkMaterial(color = 0x654b38) {
+    return materialFrom('bark', { base: color, light: 0x9c7957, dark: 0x302116 }, 101, { roughness: 0.96 });
+  }
+  static createBranchMaterial(color = 0x62452f) {
+    return materialFrom('wood', { base: color, light: 0x98704a, dark: 0x33251a }, 207, { roughness: 0.94 });
+  }
+  static createNeedleMaterial(palette: [number, number, number] = [0x17472c, 0x245f38, 0x347747]) {
+    return materialFrom('needle', { base: palette[1], light: palette[2], dark: palette[0] }, 313, {
+      roughness: 0.78, side: THREE.DoubleSide, vertexColors: true,
+    });
+  }
+  static createSnowMaterial() {
+    return materialFrom('snow', { base: 0xf4f8ff, light: 0xffffff, dark: 0xc8d8e8 }, 419, {
+      roughness: 0.94, metalness: 0.015,
+    });
+  }
+  static createConeMaterial(color = 0x80502f) {
+    return materialFrom('bark', { base: color, light: 0xb17a48, dark: 0x422817 }, 523, { roughness: 0.9 });
+  }
+  static createSoilMaterial() {
+    return materialFrom('soil', { base: 0x59402b, light: 0x8b6845, dark: 0x251b13 }, 631, { roughness: 1 });
+  }
+}
