@@ -77,8 +77,14 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
         const rib = Math.pow(Math.max(0, Math.cos((u * 8 + v * 0.7) * Math.PI)), 8);
         relief = relief * 0.48 + rib * 0.52;
       } else if (kind === 'snow') {
-        const crystal = Math.max(0, Math.sin((u * 17 + v * 13) * Math.PI)) * 0.08;
-        relief = relief * 0.78 + crystal;
+        // Snow is layered rather than flat: broad powder drifts, wind-combed
+        // ripples, tiny faceted ice plates and soft granular micro-relief.
+        const drift = fbm(u * 3.6, v * 4.2, seed + 41);
+        const powder = fbm(u * 23, v * 19, seed + 53);
+        const windRipple = 0.5 + 0.5 * Math.sin((v * 38 + drift * 2.4 + u * 3) * Math.PI);
+        const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + powder * 0.7) * Math.PI)), 10);
+        const crystalEdge = Math.pow(Math.max(0, Math.sin((u * 29 - v * 21 + drift) * Math.PI)), 14);
+        relief = drift * 0.34 + powder * 0.18 + grain * 0.06 + windRipple * 0.12 + facet * 0.22 + crystalEdge * 0.08;
       } else if (kind === 'wood') {
         const rings = Math.sin((Math.sqrt((u - 0.5) ** 2 + (v - 0.5) ** 2) * 48 + fine * 3) * Math.PI);
         relief = relief * 0.65 + (rings * 0.5 + 0.5) * 0.35;
@@ -86,14 +92,27 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
       heightField[i] = relief;
       const variation = (relief - 0.5) * (kind === 'bark' ? 72 : kind === 'needle' ? 48 : 28);
       const cracks = kind === 'bark' && hash(Math.floor(x / 3), Math.floor(y / 5), seed + 31) > 0.965 ? -34 : 0;
-      for (let c = 0; c < 3; c++) {
-        const tint = variation + cracks;
-        const mix = relief > 0.5 ? (relief - 0.5) * 1.35 : (0.5 - relief) * 1.35;
-        const target = relief > 0.5 ? light[c] : dark[c];
-        color[p + c] = clamp(base[c] * (1 - mix) + target * mix + tint * 0.22);
+      if (kind === 'snow') {
+        const blueShadow = unpack(0x9fb8d2), powderWhite = unpack(0xf5f8ff), sunlitWhite = unpack(0xffffff);
+        const driftBlend = THREE.MathUtils.clamp((relief - 0.18) * 1.42, 0, 1);
+        const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + fine * 0.7) * Math.PI)), 10);
+        const sparkle = hash(x, y, seed + 83) > 0.994 ? 0.16 : 0;
+        for (let channel = 0; channel < 3; channel++) {
+          const shadowToPowder = THREE.MathUtils.lerp(blueShadow[channel], powderWhite[channel], driftBlend);
+          const snowTone = THREE.MathUtils.lerp(shadowToPowder, sunlitWhite[channel], THREE.MathUtils.clamp(facet * 0.32 + sparkle, 0, 0.42));
+          color[p + channel] = clamp(snowTone + (grain - 0.5) * 5);
+        }
+        rough[p] = clamp(166 + fine * 68 - facet * 30);
+      } else {
+        for (let channel = 0; channel < 3; channel++) {
+          const tint = variation + cracks;
+          const mix = relief > 0.5 ? (relief - 0.5) * 1.35 : (0.5 - relief) * 1.35;
+          const target = relief > 0.5 ? light[channel] : dark[channel];
+          color[p + channel] = clamp(base[channel] * (1 - mix) + target * mix + tint * 0.22);
+        }
+        rough[p] = clamp(kind === 'needle' ? 145 + fine * 70 : 205 + fine * 42);
       }
       color[p + 3] = 255;
-      rough[p] = clamp(kind === 'snow' ? 190 + fine * 55 : kind === 'needle' ? 145 + fine * 70 : 205 + fine * 42);
       rough[p + 1] = rough[p + 2] = 0;
       rough[p + 3] = 255;
     }
@@ -166,9 +185,15 @@ export class TreeMaterialFactory {
       roughness: 0.78, side: THREE.DoubleSide, vertexColors: false,
     });
   }
-  static createSnowMaterial() {
-    return materialFrom('snow', { base: 0xf4f8ff, light: 0xffffff, dark: 0xc8d8e8 }, 419, {
-      roughness: 0.94, metalness: 0.015,
+  static createSnowMaterial(profile: 'fresh' | 'packed' | 'frost' = 'fresh') {
+    const profiles = {
+      fresh: { palette: { base: 0xf4f8ff, light: 0xffffff, dark: 0xb8cce2 }, seed: 419, roughness: 0.96, metalness: 0.005 },
+      packed: { palette: { base: 0xe7eff8, light: 0xffffff, dark: 0x91a9c3 }, seed: 431, roughness: 0.84, metalness: 0.025 },
+      frost: { palette: { base: 0xdcecff, light: 0xffffff, dark: 0x9dbbd8 }, seed: 443, roughness: 0.62, metalness: 0.055 },
+    } as const;
+    const selected = profiles[profile];
+    return materialFrom('snow', selected.palette, selected.seed, {
+      roughness: selected.roughness, metalness: selected.metalness,
     });
   }
   static createConeMaterial(color = 0x80502f) {
