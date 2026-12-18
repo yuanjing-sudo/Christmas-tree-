@@ -120,7 +120,7 @@ export class TreeHealthVisualSystem {
       this.dummy.scale.set(0.55 + this.random() * 0.7, 0.65 + this.random() * 0.8, 0.55 + this.random() * 0.7);
       this.dummy.updateMatrix();
       this.dryMarks.setMatrixAt(dryCount++, this.dummy.matrix);
-      if (dryCount >= this.dryMarks.count) break;
+      if (dryCount >= maxDry) break;
     }
     for (let i = 0; i < maxPest; i++) {
       if (this.random() > pestRatio * 0.82) continue;
@@ -130,7 +130,7 @@ export class TreeHealthVisualSystem {
       this.dummy.scale.setScalar(0.5 + this.random() * 0.9);
       this.dummy.updateMatrix();
       this.pestMarks.setMatrixAt(pestCount++, this.dummy.matrix);
-      if (pestCount >= this.pestMarks.count) break;
+      if (pestCount >= maxPest) break;
     }
     for (let i = 0; i < maxDew; i++) {
       if (this.random() > dewRatio * 0.55) continue;
@@ -140,7 +140,7 @@ export class TreeHealthVisualSystem {
       this.dummy.scale.setScalar(0.45 + this.random() * 0.65);
       this.dummy.updateMatrix();
       this.dewMarks.setMatrixAt(dewCount++, this.dummy.matrix);
-      if (dewCount >= this.dewMarks.count) break;
+      if (dewCount >= maxDew) break;
     }
     this.dryMarks.count = dryCount;
     this.pestMarks.count = pestCount;
