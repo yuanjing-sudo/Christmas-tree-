@@ -1,10 +1,12 @@
 import React from 'react';
 import { X, Sparkles, CheckCircle2, Circle, Trophy, Leaf, CalendarDays } from 'lucide-react';
 import { GardenObjective, GardenProgressSnapshot } from '../game/GardenQuestDirector';
+import { GardenAchievement } from '../game/GardenAchievementDirector';
 
 interface GardenQuestPanelProps {
   objectives: GardenObjective[];
   progress: GardenProgressSnapshot;
+  achievements: GardenAchievement[];
   onClose: () => void;
 }
 
@@ -15,7 +17,7 @@ const tierLabel: Record<GardenObjective['tier'], string> = {
   mastery: 'Long-term mastery',
 };
 
-export const GardenQuestPanel: React.FC<GardenQuestPanelProps> = ({ objectives, progress, onClose }) => {
+export const GardenQuestPanel: React.FC<GardenQuestPanelProps> = ({ objectives, progress, achievements, onClose }) => {
   const groups = (['welcome', 'daily', 'seasonal', 'mastery'] as const).map((tier) => ({
     tier,
     items: objectives.filter((objective) => objective.tier === tier),
@@ -97,6 +99,25 @@ export const GardenQuestPanel: React.FC<GardenQuestPanelProps> = ({ objectives, 
               </div>
             </section>
           ))}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-semibold text-slate-200">Garden achievements</div>
+              <div className="text-xs text-slate-400">{achievements.filter((item) => item.unlocked).length} / {achievements.length} unlocked</div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {achievements.map((achievement) => (
+                <article key={achievement.id} className={`rounded-xl border p-3 ${achievement.unlocked ? 'border-amber-800/50 bg-amber-950/20' : 'border-slate-800 bg-slate-900/60'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-slate-200">{achievement.title}</div>
+                    <span className={`text-[10px] ${achievement.unlocked ? 'text-amber-300' : 'text-slate-500'}`}>{achievement.unlocked ? 'Unlocked' : `${Math.floor(achievement.progress)}/${achievement.target}`}</span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{achievement.description}</p>
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-amber-400" style={{ width: `${Math.min(100, achievement.progress / achievement.target * 100)}%` }} /></div>
+                </article>
+              ))}
+            </div>
+          </section>
+
           <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-xs text-slate-400">
             <div className="mb-1 flex items-center gap-2 font-semibold text-slate-300"><Sparkles className="h-4 w-4 text-amber-300" /> Milestones</div>
             {progress.unlockedMilestones.length
