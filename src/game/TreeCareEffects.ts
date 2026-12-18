@@ -9,6 +9,8 @@ export class TreeCareEffects {
   private leaves: FallingLeaf[] = [];
   private scissors: THREE.Group[] = [];
   private scissorTimers: number[] = [];
+  private wateringCans: THREE.Group[] = [];
+  private wateringTimers: number[] = [];
   private wetPatch: THREE.Mesh;
   private wetness = 0;
   private waterGeometry = new THREE.SphereGeometry(0.045, 7, 6);
@@ -40,12 +42,28 @@ export class TreeCareEffects {
       THREE.MathUtils.clamp(target.y, 0.45, 6.8),
       THREE.MathUtils.clamp(target.z, -1.55, 1.55),
     );
+    const can = new THREE.Group();
+    const canMaterial = new THREE.MeshStandardMaterial({ color: 0x2f9e83, metalness: 0.28, roughness: 0.42 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xd5a64a, metalness: 0.62, roughness: 0.3 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 9), canMaterial);
+    body.scale.set(1.15, 0.82, 0.82); can.add(body);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 8, 16, Math.PI * 1.6), brass);
+    handle.position.set(0, 0.2, -0.02); can.add(handle);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.1, 0.72, 8), canMaterial);
+    spout.rotation.x = Math.PI / 2; spout.position.set(0.04, 0.02, 0.48); can.add(spout);
+    const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.1, 10), brass);
+    rose.rotation.x = Math.PI / 2; rose.position.set(0.04, 0.02, 0.86); can.add(rose);
+    can.position.copy(start); can.lookAt(end); can.scale.setScalar(0.82);
+    this.scene.add(can); this.wateringCans.push(can); this.wateringTimers.push(0);
+    can.updateMatrixWorld(true);
+    const streamStart = new THREE.Vector3(0.04, 0.02, 0.9).applyMatrix4(can.matrixWorld);
+
     for (let i = 0; i < 34; i++) {
       const mesh = new THREE.Mesh(this.waterGeometry, this.waterMaterial);
       mesh.scale.setScalar(0.55 + Math.random() * 0.8);
       this.scene.add(mesh);
       this.waterDrops.push({
-        mesh, start: start.clone(), end: end.clone(),
+        mesh, start: streamStart.clone(), end: end.clone(),
         offset: new THREE.Vector3((Math.random() - 0.5) * 0.32, (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.32),
         delay: Math.random() * 0.22, age: 0,
       });
@@ -126,6 +144,25 @@ export class TreeCareEffects {
       this.wetPatch.scale.set(1 + (1 - this.wetness) * 0.08, 0.72 + (1 - this.wetness) * 0.08, 1);
     }
 
+    for (let i = this.wateringCans.length - 1; i >= 0; i--) {
+      const can = this.wateringCans[i];
+      const timer = this.wateringTimers[i] + delta;
+      this.wateringTimers[i] = timer;
+      can.rotation.z = -0.12 - Math.min(timer, 0.5) * 0.42;
+      can.position.y = 3.15 + Math.sin(timer * 5) * 0.025;
+      can.scale.setScalar(0.82 * Math.max(0, 1 - Math.max(0, timer - 1.15) / 0.35));
+      if (timer > 1.5) {
+        this.scene.remove(can);
+        can.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          mesh.geometry?.dispose();
+          if (mesh.material && !Array.isArray(mesh.material)) mesh.material.dispose();
+        });
+        this.wateringCans.splice(i, 1);
+        this.wateringTimers.splice(i, 1);
+      }
+    }
+
     for (let i = this.scissors.length - 1; i >= 0; i--) {
       const group = this.scissors[i];
       const timer = this.scissorTimers[i] + delta;
@@ -165,6 +202,7 @@ export class TreeCareEffects {
     for (const drop of this.waterDrops) this.scene.remove(drop.mesh);
     for (const leaf of this.leaves) this.scene.remove(leaf.mesh);
     for (const group of this.scissors) this.scene.remove(group);
+    for (const can of this.wateringCans) this.scene.remove(can);
     this.scene.remove(this.wetPatch);
     this.waterGeometry.dispose();
     this.waterMaterial.dispose();
