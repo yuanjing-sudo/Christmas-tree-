@@ -39,17 +39,38 @@ export class VoxelEngine {
   }
 
   public static createInstancedNeedleMesh(needles: VoxelData[]): THREE.InstancedMesh {
-    // A slender, tapered needle with a slightly curved silhouette and a soft green surface.
-    const geometry = new THREE.ConeGeometry(0.012, 0.2, 5, 2);
-    const positions = geometry.attributes.position;
-    for (let i = 0; i < positions.count; i++) {
-      const y = positions.getY(i);
-      positions.setX(i, positions.getX(i) + Math.sin(y * 13) * 0.004);
-      positions.setZ(i, positions.getZ(i) + Math.sin(y * 9) * 0.003);
+    // A custom, gently arched needle with several tapered rings. The broadest
+    // section sits just beyond the base; the tip narrows to a fine point.
+    const ringCount = 7;
+    const radialSegments = 6;
+    const vertices: number[] = [];
+    const indices: number[] = [];
+    for (let ring = 0; ring <= ringCount; ring++) {
+      const t = ring / ringCount;
+      const radius = 0.0007 + Math.pow(Math.sin(Math.PI * Math.pow(t, 0.82)), 0.72) * 0.014;
+      const bend = Math.sin(t * Math.PI * 0.82) * 0.012;
+      for (let side = 0; side < radialSegments; side++) {
+        const angle = (side / radialSegments) * Math.PI * 2;
+        vertices.push(
+          Math.cos(angle) * radius + bend,
+          t,
+          Math.sin(angle) * radius * 0.72,
+        );
+      }
     }
-    positions.needsUpdate = true;
+    for (let ring = 0; ring < ringCount; ring++) {
+      for (let side = 0; side < radialSegments; side++) {
+        const a = ring * radialSegments + side;
+        const b = ring * radialSegments + (side + 1) % radialSegments;
+        const c = (ring + 1) * radialSegments + (side + 1) % radialSegments;
+        const d = (ring + 1) * radialSegments + side;
+        indices.push(a, d, b, b, d, c);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    geometry.translate(0, 0.1, 0);
     const material = new THREE.MeshStandardMaterial({
       roughness: 0.72, metalness: 0.01, vertexColors: false,
     });
