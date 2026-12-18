@@ -373,7 +373,19 @@ export class GardenAnimationDirector {
     const t = this.elapsed;
     for (let i = this.actionParticles.length - 1; i >= 0; i--) {
       const p = this.actionParticles[i]; p.age += delta;
-      p.velocity.y -= delta * 1.7; p.mesh.position.addScaledVector(p.velocity, delta);
+      // Real ballistic motion: gravity, air drag and a soft collision with the garden floor.
+      p.velocity.y -= 9.81 * delta;
+      p.velocity.x *= Math.pow(0.985, delta * 60);
+      p.velocity.z *= Math.pow(0.985, delta * 60);
+      p.mesh.position.addScaledVector(p.velocity, delta);
+      const floorY = Math.hypot(p.mesh.position.x, p.mesh.position.z) < 2.45 ? 0.39 : 0.055;
+      if (p.mesh.position.y < floorY) {
+        p.mesh.position.y = floorY;
+        if (p.velocity.y < -0.7) p.velocity.y *= -0.24;
+        else p.velocity.y = 0;
+        p.velocity.x *= 0.72;
+        p.velocity.z *= 0.72;
+      }
       p.mesh.scale.setScalar(Math.max(0, 1 - p.age / p.life));
       if (p.age >= p.life) { this.scene.remove(p.mesh); this.actionParticles.splice(i, 1); }
     }
@@ -388,9 +400,25 @@ export class GardenAnimationDirector {
       (m.material as THREE.MeshBasicMaterial).opacity = 0.35 + (Math.sin(t * 3 + i) + 1) * 0.3;
     });
     this.pollen.forEach((m, i) => { m.position.y += delta * (0.12 + (i % 4) * 0.035); m.position.x += Math.sin(t * 0.5 + i) * delta * 0.08; if (m.position.y > 7) m.position.y = 0.5; });
-    this.leaves.forEach((m, i) => { m.position.x += delta * (0.3 + Math.sin(t + i) * 0.2); m.position.y += Math.sin(t * 1.8 + i) * delta * 0.2; m.rotation.z += delta * (0.8 + i * 0.03); if (m.position.x > 5) m.position.x = -5; });
+    this.leaves.forEach((m, i) => {
+      // Leaves drift sideways but still fall under gravity and settle before being carried back up.
+      m.userData.vy = (m.userData.vy ?? -0.18) - 3.2 * delta;
+      m.position.x += delta * (0.3 + Math.sin(t + i) * 0.2);
+      m.position.y += m.userData.vy * delta;
+      m.rotation.z += delta * (0.8 + i * 0.03);
+      const floorY = Math.hypot(m.position.x, m.position.z) < 2.45 ? 0.4 : 0.06;
+      if (m.position.y < floorY) { m.position.y = 5.5 + (i % 4) * 0.35; m.position.x = -4.5 + (i % 5) * 1.7; m.userData.vy = -0.12; }
+      if (m.position.x > 5) m.position.x = -5;
+    });
     this.petals.forEach((m, i) => { m.position.x += Math.sin(t * 0.6 + i) * delta * 0.22; m.position.y += Math.sin(t * 1.3 + i) * delta * 0.1; m.rotation.z += delta * 0.7; });
-    this.snowflakes.forEach((g, i) => { g.position.y -= delta * 0.35; g.position.x += Math.sin(t + i) * delta * 0.18; g.rotation.y += delta * (0.5 + i * 0.02); if (g.position.y < 0.45) g.position.y = 6.5; });
+    this.snowflakes.forEach((g, i) => {
+      // Snow accelerates as it falls, with wind drift and a floor reset.
+      g.userData.fallSpeed = Math.min(2.2, (g.userData.fallSpeed ?? 0.25) + 0.32 * delta);
+      g.position.y -= g.userData.fallSpeed * delta;
+      g.position.x += Math.sin(t + i) * delta * 0.18;
+      g.rotation.y += delta * (0.5 + i * 0.02);
+      if (g.position.y < 0.42) { g.position.y = 6.5 + (i % 5) * 0.3; g.position.x = (Math.random() - 0.5) * 8; g.userData.fallSpeed = 0.2; }
+    });
     this.stars.forEach((m, i) => { const pulse = 0.5 + (Math.sin(t * 2 + i) + 1) * 0.25; m.scale.setScalar(pulse); (m.material as THREE.MeshBasicMaterial).opacity = pulse; });
     const starPhase = t % 13;
     this.shootingStar.position.set(5 - starPhase * 1.8, 8 - starPhase * 0.55, -4);
