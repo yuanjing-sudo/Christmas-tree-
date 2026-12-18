@@ -31,7 +31,11 @@ export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, o
           Evergreen
         </span>
         <span className="text-xs text-slate-400 border-l border-slate-700 pl-3 hidden sm:inline">
-          Stage: <span className="text-emerald-400 capitalize">{tree.stage.replace('_', ' ')}</span>
+          <span className="text-emerald-400">{Math.min(31, (tree.stageIndex ?? 0) + 1)} / 31</span>
+          <span className="text-slate-400 capitalize">{tree.stage.replace('_', ' ')}</span>
+          <span className="inline-block w-14 h-1.5 rounded-full bg-slate-700 overflow-hidden align-middle ml-1" aria-label={`Growth progress ${Math.round(tree.growthProgress)} percent`}>
+            <span className="block h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${Math.max(0, Math.min(100, tree.growthProgress))}%` }} />
+          </span>
         </span>
       </div>
 
