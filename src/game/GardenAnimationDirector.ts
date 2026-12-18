@@ -18,6 +18,7 @@ export class GardenAnimationDirector {
   private scene: THREE.Scene;
   private elapsed = 0;
   private motionScale = 1;
+  private qualityScale = 1;
   private weather: WeatherType = 'snow';
   private hour = 14;
   private animated: Animated[] = [];
@@ -55,6 +56,7 @@ export class GardenAnimationDirector {
     this.scene = scene;
     const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.motionScale = (reducedMotion ? 0.35 : 1) * (lowPower ? 0.72 : 1);
+    this.qualityScale = lowPower ? 0.58 : 1;
     this.buildButterflies();       // 1. butterfly wingbeats
     this.buildFireflies();         // 2. firefly orbit and glow
     this.buildPollen();            // 3. pollen motes
@@ -81,6 +83,8 @@ export class GardenAnimationDirector {
     this.buildWindRibbons();       // 24. wind ribbons
   }
 
+  private count(n: number) { return Math.max(1, Math.round(n * this.qualityScale)); }
+
   private add<T extends THREE.Object3D>(object: T, phase = Math.random() * Math.PI * 2, speed = 1): T {
     this.scene.add(object);
     this.animated.push({ object, phase, speed, base: object.position.clone() });
@@ -96,7 +100,7 @@ export class GardenAnimationDirector {
   private buildButterflies() {
     const wingMat = this.remember(mat(0xf5b6d2, 0x4b1730));
     const bodyMat = this.remember(mat(0x29213b));
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < this.count(3); i++) {
       const g = new THREE.Group();
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), bodyMat);
       body.rotation.x = Math.PI / 2; g.add(body);
@@ -112,7 +116,7 @@ export class GardenAnimationDirector {
 
   private buildFireflies() {
     const material = this.remember(glow(0xc8ff75));
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < this.count(18); i++) {
       const m = sphere(0.045 + Math.random() * 0.025, material);
       m.position.copy(this.randomAround(3.4, 0.5, 3.8));
       this.fireflies.push(this.add(m, i * 0.7, 0.7 + Math.random() * 1.3));
@@ -121,7 +125,7 @@ export class GardenAnimationDirector {
 
   private buildPollen() {
     const material = this.remember(glow(0xffe8a1));
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < this.count(26); i++) {
       const m = sphere(0.018 + Math.random() * 0.018, material);
       m.position.copy(this.randomAround(4.4, 0.5, 6.8));
       this.pollen.push(this.add(m, i * 0.37, 0.35 + Math.random() * 0.45));
@@ -130,7 +134,7 @@ export class GardenAnimationDirector {
 
   private buildLeaves() {
     const material = this.remember(mat(0x568b43));
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < this.count(14); i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.075), material);
       m.position.copy(this.randomAround(5, 0.6, 5.8));
       this.leaves.push(this.add(m, i * 0.8, 0.4 + Math.random() * 0.8));
@@ -139,7 +143,7 @@ export class GardenAnimationDirector {
 
   private buildPetals() {
     const material = this.remember(mat(0xffc5d7));
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < this.count(12); i++) {
       const m = new THREE.Mesh(new THREE.CircleGeometry(0.07, 6), material);
       m.position.copy(this.randomAround(4.5, 0.8, 4.8));
       this.petals.push(this.add(m, i * 0.9, 0.3 + Math.random() * 0.6));
@@ -148,7 +152,7 @@ export class GardenAnimationDirector {
 
   private buildSnowflakes() {
     const material = this.remember(glow(0xe6f6ff));
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < this.count(20); i++) {
       const g = new THREE.Group();
       for (let a = 0; a < 3; a++) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.22, 0.018), material);
@@ -161,7 +165,7 @@ export class GardenAnimationDirector {
 
   private buildStars() {
     const material = this.remember(glow(0xfff0bd));
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < this.count(22); i++) {
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.045 + Math.random() * 0.045), material);
       m.position.copy(this.randomAround(7, 4.5, 9));
       this.stars.push(this.add(m, i * 0.51, 0.6 + Math.random()));
@@ -176,7 +180,7 @@ export class GardenAnimationDirector {
   }
 
   private buildAurora() {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < this.count(3); i++) {
       const points: THREE.Vector3[] = [];
       for (let j = 0; j <= 32; j++) points.push(new THREE.Vector3(-13 + j * 0.8, 8 + Math.sin(j * 0.3 + i) * 0.65, -12 - i * 1.4));
       const line = new THREE.Line(this.rememberGeo(new THREE.BufferGeometry().setFromPoints(points)), this.remember(glow([0x57e6bb, 0x8b9cff, 0x6cc7ed][i])));
@@ -186,7 +190,7 @@ export class GardenAnimationDirector {
 
   private buildClouds() {
     const material = this.remember(new THREE.MeshStandardMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0.32, roughness: 1, depthWrite: false }));
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < this.count(4); i++) {
       const g = new THREE.Group();
       for (let j = 0; j < 4; j++) {
         const puff = sphere(0.55 + Math.random() * 0.35, material);
@@ -199,7 +203,7 @@ export class GardenAnimationDirector {
 
   private buildFlowers() {
     const stemMat = this.remember(mat(0x397c3b)), petalMat = this.remember(mat(0xffc7d6)), centerMat = this.remember(mat(0xffd35a));
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < this.count(7); i++) {
       const g = new THREE.Group();
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.42, 5), stemMat); stem.position.y = 0.21; g.add(stem);
       for (let p = 0; p < 5; p++) {
@@ -214,7 +218,7 @@ export class GardenAnimationDirector {
 
   private buildGrass() {
     const material = this.remember(mat(0x477a3c));
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < this.count(20); i++) {
       const blade = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.5 + Math.random() * 0.35, 4), material);
       blade.position.copy(this.randomAround(3.6, 0.45, 0.55));
       blade.userData.baseX = blade.position.x; blade.userData.baseZ = blade.position.z;
@@ -224,7 +228,7 @@ export class GardenAnimationDirector {
 
   private buildMushrooms() {
     const stemMat = this.remember(mat(0xf2e7d1)), capMat = this.remember(mat(0xc65b4a, 0x35110a));
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < this.count(5); i++) {
       const g = new THREE.Group();
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.24, 7), stemMat); stem.position.y = 0.12; g.add(stem);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 9, 6), capMat); cap.scale.y = 0.5; cap.position.y = 0.25; g.add(cap);
@@ -235,7 +239,7 @@ export class GardenAnimationDirector {
 
   private buildDew() {
     const material = this.remember(glow(0xb9ecff));
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < this.count(14); i++) {
       const m = sphere(0.035, material); m.position.copy(this.randomAround(3.4, 0.45, 1.4));
       this.dew.push(this.add(m, i * 0.5, 0.9));
     }
@@ -252,7 +256,7 @@ export class GardenAnimationDirector {
 
   private buildAcorns() {
     const shell = this.remember(mat(0x9b6131)), cap = this.remember(mat(0x59402b));
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < this.count(6); i++) {
       const g = new THREE.Group();
       const nut = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), shell); nut.scale.y = 1.25; g.add(nut);
       const hat = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 5), cap); hat.scale.y = 0.45; hat.position.y = 0.11; g.add(hat);
@@ -262,7 +266,7 @@ export class GardenAnimationDirector {
 
   private buildPineCones() {
     const material = this.remember(mat(0x85512f));
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < this.count(5); i++) {
       const m = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.35, 7), material);
       m.position.copy(this.randomAround(2.3, 0.9, 4.6)); m.rotation.z = Math.PI;
       this.cones.push(this.add(m, i * 0.9, 0.55));
@@ -271,7 +275,7 @@ export class GardenAnimationDirector {
 
   private buildGifts() {
     const colors = [0xb83242, 0x2f8c68, 0xd3a53b];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < this.count(3); i++) {
       const g = new THREE.Group(), boxMat = this.remember(mat(colors[i])), ribbonMat = this.remember(mat(0xffe4a5));
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.28), boxMat); g.add(box);
       const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.29), ribbonMat); g.add(band);
@@ -282,7 +286,7 @@ export class GardenAnimationDirector {
 
   private buildCandyCanes() {
     const white = this.remember(mat(0xffffff)), red = this.remember(mat(0xd83c4a));
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < this.count(4); i++) {
       const g = new THREE.Group();
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.55, 8), white); g.add(shaft);
       const hook = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.055, 7, 12, Math.PI), red); hook.position.y = 0.27; hook.rotation.z = Math.PI; g.add(hook);
@@ -293,7 +297,7 @@ export class GardenAnimationDirector {
 
   private buildSpiral() {
     const material = this.remember(glow(0x8cebd0));
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < this.count(18); i++) {
       const m = sphere(0.026, material); m.userData.index = i;
       this.spiral.push(this.add(m, i * 0.32, 0.7));
     }
@@ -301,7 +305,7 @@ export class GardenAnimationDirector {
 
   private buildFrost() {
     const material = this.remember(glow(0xc8e9ff));
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < this.count(12); i++) {
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), material);
       m.position.copy(this.randomAround(4, 0.6, 5.5)); this.frost.push(this.add(m, i * 0.6, 0.5));
     }
@@ -309,7 +313,7 @@ export class GardenAnimationDirector {
 
   private buildRipples() {
     const material = this.remember(new THREE.MeshBasicMaterial({ color: 0x8bdcff, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < this.count(3); i++) {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32), material);
       m.rotation.x = -Math.PI / 2; m.position.set(-0.5 + i * 0.5, 0.38, 0.4);
       this.ripples.push(this.add(m, i * 1.4, 0.7));
@@ -318,14 +322,14 @@ export class GardenAnimationDirector {
 
   private buildGlints() {
     const material = this.remember(glow(0xfff1a6));
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < this.count(18); i++) {
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), material);
       m.position.copy(this.randomAround(1.9, 1.2, 6.4)); this.glints.push(this.add(m, i * 0.8, 0.8));
     }
   }
 
   private buildWindRibbons() {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < this.count(4); i++) {
       const points: THREE.Vector3[] = [];
       for (let j = 0; j < 18; j++) points.push(new THREE.Vector3(-4 + j * 0.5, 1.5 + i * 0.75 + Math.sin(j * 0.55 + i) * 0.15, -2.5 - i * 0.3));
       const line = new THREE.Line(this.rememberGeo(new THREE.BufferGeometry().setFromPoints(points)), this.remember(glow(0xb8e7e9)));
