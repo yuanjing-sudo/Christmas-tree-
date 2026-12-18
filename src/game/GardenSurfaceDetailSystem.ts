@@ -129,7 +129,7 @@ export class GardenSurfaceDetailSystem {
     this.mossMaterial.color.setHex(weather==='frost'?0x607b68:0x47754a);
     this.leafMaterial.color.setHex(weather==='snow'?0x5b4936:0x8a6842);
     this.snowMesh.visible=weather==='snow'||weather==='frost'||this.snowCover>0.08;
-    this.wetness=weather==='rain'?1:weather==='snow'?0.42:weather==='frost'?0.18:0.08;
+    this.wetness=weather==='snow'?0.42:weather==='frost'?0.18:weather==='windy'?0.12:0.2;
   }
   public setSnowCover(amount:number) { this.snowCover=clamp(amount,0,1); this.snowMesh.visible=this.snowCover>0.02; }
   public setWetness(amount:number) { this.wetness=clamp(amount,0,1); }
