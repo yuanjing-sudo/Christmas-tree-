@@ -48,6 +48,14 @@ describe('evergreen growth progression', () => {
     assert.ok(advanced.moisture < tree.moisture);
   });
 
+  it('applies the selected species growth and resilience traits', () => {
+    const base = makeTree({ age: 3, moisture: 60 });
+    const nordmann = TreeCareEngine.advance({ ...base, speciesId: 'nordmann-fir' }, 5, 'sunny');
+    const douglas = TreeCareEngine.advance({ ...base, speciesId: 'douglas-fir' }, 5, 'sunny');
+    assert.ok(douglas.age > nordmann.age);
+    assert.ok(douglas.moisture > nordmann.moisture);
+  });
+
   it('does not let care meters exceed their bounds', () => {
     const tree = makeTree({
       moisture: 98,
