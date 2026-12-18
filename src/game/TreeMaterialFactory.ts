@@ -82,10 +82,27 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
         // ripples, tiny faceted ice plates and soft granular micro-relief.
         const drift = fbm(u * 3.6, v * 4.2, seed + 41);
         const powder = fbm(u * 23, v * 19, seed + 53);
-        const windRipple = 0.5 + 0.5 * Math.sin((v * 38 + drift * 2.4 + u * 3) * Math.PI);
+        const windPhase = v * 38 + drift * 2.4 + u * 3;
+        const windRipple = 0.5 + 0.5 * Math.sin(windPhase * Math.PI);
+        const windLip = Math.pow(Math.max(0, Math.cos((windPhase + 0.16) * Math.PI)), 18);
         const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + powder * 0.7) * Math.PI)), 10);
         const crystalEdge = Math.pow(Math.max(0, Math.sin((u * 29 - v * 21 + drift) * Math.PI)), 14);
-        relief = drift * 0.34 + powder * 0.18 + grain * 0.06 + windRipple * 0.12 + facet * 0.22 + crystalEdge * 0.08;
+        // Tiny Voronoi-like crystal grains add irregular snow crystals instead
+        // of relying on uniform pixel noise. Neighbour cells keep grains organic.
+        const cellU = u * 36, cellV = v * 36;
+        const cellX = Math.floor(cellU), cellY = Math.floor(cellV);
+        let nearestCrystal = 1.5;
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            const gx = cellX + ox, gy = cellY + oy;
+            const pointU = gx + 0.18 + hash(gx, gy, seed + 67) * 0.64;
+            const pointV = gy + 0.18 + hash(gx, gy, seed + 71) * 0.64;
+            nearestCrystal = Math.min(nearestCrystal, Math.hypot(cellU - pointU, cellV - pointV));
+          }
+        }
+        const crystalGrain = 1 - THREE.MathUtils.clamp(nearestCrystal / 0.72, 0, 1);
+        relief = drift * 0.30 + powder * 0.16 + grain * 0.035 + windRipple * 0.105
+          + windLip * 0.075 + facet * 0.19 + crystalEdge * 0.065 + crystalGrain * 0.07;
       } else if (kind === 'wood') {
         const rings = Math.sin((Math.sqrt((u - 0.5) ** 2 + (v - 0.5) ** 2) * 48 + fine * 3) * Math.PI);
         relief = relief * 0.65 + (rings * 0.5 + 0.5) * 0.35;
@@ -96,13 +113,16 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
       if (kind === 'snow') {
         const driftBlend = THREE.MathUtils.clamp((relief - 0.18) * 1.42, 0, 1);
         const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + fine * 0.7) * Math.PI)), 10);
-        const sparkle = hash(x, y, seed + 83) > 0.994 ? 0.16 : 0;
+        const crystalFlash = Math.pow(Math.max(0, Math.sin((u * 36 + v * 36 + fine * 2) * Math.PI)), 22);
+        const sparkle = hash(x, y, seed + 83) > 0.997 ? 0.2 : 0;
+        const snowHighlight = THREE.MathUtils.clamp(facet * 0.26 + crystalFlash * 0.11 + sparkle, 0, 0.46);
         for (let channel = 0; channel < 3; channel++) {
           const shadowToPowder = THREE.MathUtils.lerp(snowShadow[channel], snowPowder[channel], driftBlend);
-          const snowTone = THREE.MathUtils.lerp(shadowToPowder, snowSunlit[channel], THREE.MathUtils.clamp(facet * 0.32 + sparkle, 0, 0.42));
-          color[p + channel] = clamp(snowTone + (grain - 0.5) * 5);
+          const snowTone = THREE.MathUtils.lerp(shadowToPowder, snowSunlit[channel], snowHighlight);
+          color[p + channel] = clamp(snowTone + (grain - 0.5) * 4);
         }
-        rough[p] = clamp(166 + fine * 68 - facet * 30);
+        // Powder stays matte; compressed ridges and exposed crystal facets catch more light.
+        rough[p] = clamp(178 + fine * 56 - facet * 24 - crystalFlash * 32 + (1 - driftBlend) * 12);
       } else {
         for (let channel = 0; channel < 3; channel++) {
           const tint = variation + cracks;
