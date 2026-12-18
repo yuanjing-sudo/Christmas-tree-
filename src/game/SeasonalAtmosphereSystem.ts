@@ -338,7 +338,7 @@ export class SeasonalAtmosphereSystem {
     this.windLines.forEach((line, i) => {
       line.position.x += delta * (1.8 + this.wind * 5);
       line.position.y += Math.sin(t * 1.5 + i) * delta * 0.18;
-      line.material.opacity = 0.05 + this.wind * 0.14;
+      (line.material as THREE.LineBasicMaterial).opacity = 0.05 + this.wind * 0.14;
       if (line.position.x > 9) line.position.x = -9;
       line.rotation.z = Math.sin(t * 0.8 + i) * 0.04;
     });
@@ -348,7 +348,7 @@ export class SeasonalAtmosphereSystem {
     this.cloudShadows.forEach((cloud, i) => {
       cloud.position.x += delta * (0.18 + i * 0.025);
       cloud.position.z = Math.sin(t * 0.12 + i) * 2.8;
-      cloud.material.opacity = 0.018 + (Math.sin(t * 0.18 + i) + 1) * 0.012;
+      (cloud.material as THREE.MeshBasicMaterial).opacity = 0.018 + (Math.sin(t * 0.18 + i) + 1) * 0.012;
       if (cloud.position.x > 10) cloud.position.x = -10;
     });
   }
@@ -356,7 +356,7 @@ export class SeasonalAtmosphereSystem {
   private updateLightShafts(t: number) {
     this.lightShafts.forEach((shaft, i) => {
       shaft.rotation.z = Math.sin(t * 0.08 + i) * 0.08;
-      shaft.material.opacity = 0.012 + (Math.sin(t * 0.21 + i * 0.8) + 1) * 0.012;
+      (shaft.material as THREE.MeshBasicMaterial).opacity = 0.012 + (Math.sin(t * 0.21 + i * 0.8) + 1) * 0.012;
     });
   }
 
