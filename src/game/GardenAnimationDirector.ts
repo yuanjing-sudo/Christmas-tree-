@@ -473,7 +473,7 @@ export class GardenAnimationDirector {
       ...this.butterflies, ...this.fireflies, ...this.pollen, ...this.leaves, ...this.petals,
       ...this.snowflakes, ...this.stars, this.shootingStar, ...this.aurora, ...this.clouds,
       ...this.flowers, ...this.grass, ...this.mushrooms, ...this.dew, this.lantern,
-      ...this.acorns, ...this.cones, ...this.gifts, ...this.candyCanes, ...this.spiral,
+      ...this.cones, ...this.gifts, ...this.candyCanes, ...this.spiral,
       ...this.frost, ...this.ripples, ...this.glints, ...this.ribbons, ...this.actionParticles.map((p) => p.mesh),
     ];
     objects.forEach((o) => this.scene.remove(o));
