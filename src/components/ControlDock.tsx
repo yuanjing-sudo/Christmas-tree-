@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen } from 'lucide-react';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera } from 'lucide-react';
 import { ToolType } from '../types';
 
 interface ControlDockProps {
@@ -9,6 +9,7 @@ interface ControlDockProps {
   onOpenTreePanel: () => void;
   onOpenWildlifePanel: () => void;
   onOpenQuests: () => void;
+  onCycleCamera: () => void;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -18,6 +19,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onOpenTreePanel,
   onOpenWildlifePanel,
   onOpenQuests,
+  onCycleCamera,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -112,6 +114,16 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         >
           <BookOpen className="w-5 h-5 text-amber-300" />
           <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Journal</span>
+        </button>
+
+        <button
+          onClick={onCycleCamera}
+          aria-label="Cycle camera view"
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Camera Views"
+        >
+          <Camera className="w-5 h-5 text-sky-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Views</span>
         </button>
       </div>
     </div>
