@@ -6,6 +6,7 @@ export class TreeSimulation {
   public group: THREE.Group;
   private scene: THREE.Scene;
   private currentStage: GrowthStage = 'seed';
+  private currentStageIndex = -1;
   private treeMeshGroup: THREE.Group;
   private sparkleParticles!: THREE.Points;
   private elapsed = 0;
@@ -45,8 +46,10 @@ export class TreeSimulation {
   public getDecorationAnchor(): THREE.Group { return this.treeMeshGroup; }
 
   public updateTree(treeData: TreeData) {
-    if (this.currentStage !== treeData.stage || this.treeMeshGroup.children.length === 0) {
+    const stageIndex = treeData.stageIndex ?? -1;
+    if (this.currentStage !== treeData.stage || this.currentStageIndex !== stageIndex || this.treeMeshGroup.children.length === 0) {
       this.currentStage = treeData.stage;
+      this.currentStageIndex = stageIndex;
       this.rebuildTreeModel(treeData);
     }
     this.sparkleParticles.visible = treeData.stage === 'mature_tree';
