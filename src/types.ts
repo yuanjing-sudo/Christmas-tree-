@@ -2,7 +2,7 @@ export type GameState = 'title' | 'playing' | 'paused' | 'victory';
 
 export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'present' | 'light' | 'plant';
 
-export type GardenPlantSpecies = 'snowdrop' | 'winter-heather' | 'blue-aster' | 'fern' | 'mushroom' | 'juniper' | 'holly' | 'lavender';
+export type GardenPlantSpecies = 'snowdrop' | 'winter-heather' | 'blue-aster' | 'fern' | 'mushroom' | 'juniper' | 'holly' | 'lavender' | 'blueberry' | 'snowberry' | 'winter-rose' | 'camellia' | 'primrose' | 'dwarf-pine' | 'hebe' | 'red-berry';
 
 export interface GardenPlantPlacement {
   id: string;
