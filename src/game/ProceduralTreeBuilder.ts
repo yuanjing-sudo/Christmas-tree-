@@ -46,7 +46,12 @@ export class ProceduralTreeBuilder {
         const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.012 + progress * 0.026, 0.025 + progress * 0.055, direction.length(), 5), branchMaterial);
         branch.position.copy(start).add(end).multiplyScalar(0.5);
         branch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
-        branch.castShadow = true; group.add(branch);
+        branch.castShadow = true;
+        branch.name = 'branch-flex';
+        branch.userData.windPhase = seeded(tier * 17 + arm * 31 + stage * 3) * Math.PI * 2;
+        branch.userData.windWeight = 0.72 + progress * 0.34;
+        branch.userData.windTier = t;
+        group.add(branch);
         if (stage >= 9) {
           const twigCount = Math.min(5, Math.floor((stage - 7) / 5) + 1);
           for (let twig = 0; twig < twigCount; twig++) {
@@ -55,7 +60,12 @@ export class ProceduralTreeBuilder {
             const twigDirection = twigEnd.clone().sub(point);
             const twigMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.018, twigDirection.length(), 4), branchMaterial);
             twigMesh.position.copy(point).add(twigEnd).multiplyScalar(0.5);
-            twigMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), twigDirection.normalize()); group.add(twigMesh);
+            twigMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), twigDirection.normalize());
+            twigMesh.name = 'twig-flex';
+            twigMesh.userData.windPhase = seeded(tier * 37 + arm * 19 + twig * 13 + stage) * Math.PI * 2;
+            twigMesh.userData.windWeight = 0.9 + progress * 0.5;
+            twigMesh.userData.windTier = t;
+            group.add(twigMesh);
           }
         }
         for (let i = 0; i < needlesPerBranch; i++) {
