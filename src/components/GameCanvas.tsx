@@ -112,7 +112,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
               id: 'orn_' + Date.now(),
               type: randomType,
               branchId: 'branch_' + Math.floor(point.y) + '_' + Math.round((Math.atan2(point.z, point.x) + Math.PI) / (Math.PI / 4)),
-              position: { x: point.x, y: Math.max(1.0, point.y), z: point.z },
+              position: { x: point.x, y: randomType === 'present' ? 0.48 : Math.max(1.0, point.y), z: point.z },
             };
             const updatedOrnaments = [...prev.ornaments, newOrnament];
             return {
