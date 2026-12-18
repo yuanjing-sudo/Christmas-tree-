@@ -70,6 +70,18 @@ describe('expanded garden interactions', () => {
     }
   });
 
+  it('provides visibly distinct powder, packed and frost snow material profiles', () => {
+    const powder = TreeMaterialFactory.createSnowMaterial('fresh');
+    const packed = TreeMaterialFactory.createSnowMaterial('packed');
+    const frost = TreeMaterialFactory.createSnowMaterial('frost');
+    assert.ok(powder.map && packed.map && frost.map);
+    assert.notEqual(powder.map, packed.map);
+    assert.notEqual(packed.map, frost.map);
+    assert.ok(powder.roughness > packed.roughness);
+    assert.ok(packed.roughness > frost.roughness);
+    for (const material of [powder, packed, frost]) material.dispose();
+  });
+
   it('creates and disposes a weather-responsive textured forest floor', () => {
     const scene = new THREE.Scene();
     const floor = new GardenSurfaceDetailSystem(scene, { seed: 17, lowPower: true });

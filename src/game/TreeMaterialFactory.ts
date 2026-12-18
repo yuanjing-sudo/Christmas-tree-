@@ -58,6 +58,7 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
   const cached = textureCache.get(key);
   if (cached) return cached;
   const base = unpack(palette.base), light = unpack(palette.light), dark = unpack(palette.dark);
+  const snowShadow = unpack(0x9fb8d2), snowPowder = unpack(0xf5f8ff), snowSunlit = unpack(0xffffff);
   const color = new Uint8Array(SIZE * SIZE * 4);
   const normal = new Uint8Array(SIZE * SIZE * 4);
   const rough = new Uint8Array(SIZE * SIZE * 4);
@@ -77,8 +78,31 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
         const rib = Math.pow(Math.max(0, Math.cos((u * 8 + v * 0.7) * Math.PI)), 8);
         relief = relief * 0.48 + rib * 0.52;
       } else if (kind === 'snow') {
-        const crystal = Math.max(0, Math.sin((u * 17 + v * 13) * Math.PI)) * 0.08;
-        relief = relief * 0.78 + crystal;
+        // Snow is layered rather than flat: broad powder drifts, wind-combed
+        // ripples, tiny faceted ice plates and soft granular micro-relief.
+        const drift = fbm(u * 3.6, v * 4.2, seed + 41);
+        const powder = fbm(u * 23, v * 19, seed + 53);
+        const windPhase = v * 38 + drift * 2.4 + u * 3;
+        const windRipple = 0.5 + 0.5 * Math.sin(windPhase * Math.PI);
+        const windLip = Math.pow(Math.max(0, Math.cos((windPhase + 0.16) * Math.PI)), 18);
+        const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + powder * 0.7) * Math.PI)), 10);
+        const crystalEdge = Math.pow(Math.max(0, Math.sin((u * 29 - v * 21 + drift) * Math.PI)), 14);
+        // Tiny Voronoi-like crystal grains add irregular snow crystals instead
+        // of relying on uniform pixel noise. Neighbour cells keep grains organic.
+        const cellU = u * 36, cellV = v * 36;
+        const cellX = Math.floor(cellU), cellY = Math.floor(cellV);
+        let nearestCrystal = 1.5;
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            const gx = cellX + ox, gy = cellY + oy;
+            const pointU = gx + 0.18 + hash(gx, gy, seed + 67) * 0.64;
+            const pointV = gy + 0.18 + hash(gx, gy, seed + 71) * 0.64;
+            nearestCrystal = Math.min(nearestCrystal, Math.hypot(cellU - pointU, cellV - pointV));
+          }
+        }
+        const crystalGrain = 1 - THREE.MathUtils.clamp(nearestCrystal / 0.72, 0, 1);
+        relief = drift * 0.30 + powder * 0.16 + grain * 0.035 + windRipple * 0.105
+          + windLip * 0.075 + facet * 0.19 + crystalEdge * 0.065 + crystalGrain * 0.07;
       } else if (kind === 'wood') {
         const rings = Math.sin((Math.sqrt((u - 0.5) ** 2 + (v - 0.5) ** 2) * 48 + fine * 3) * Math.PI);
         relief = relief * 0.65 + (rings * 0.5 + 0.5) * 0.35;
@@ -86,14 +110,29 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
       heightField[i] = relief;
       const variation = (relief - 0.5) * (kind === 'bark' ? 72 : kind === 'needle' ? 48 : 28);
       const cracks = kind === 'bark' && hash(Math.floor(x / 3), Math.floor(y / 5), seed + 31) > 0.965 ? -34 : 0;
-      for (let c = 0; c < 3; c++) {
-        const tint = variation + cracks;
-        const mix = relief > 0.5 ? (relief - 0.5) * 1.35 : (0.5 - relief) * 1.35;
-        const target = relief > 0.5 ? light[c] : dark[c];
-        color[p + c] = clamp(base[c] * (1 - mix) + target * mix + tint * 0.22);
+      if (kind === 'snow') {
+        const driftBlend = THREE.MathUtils.clamp((relief - 0.18) * 1.42, 0, 1);
+        const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + fine * 0.7) * Math.PI)), 10);
+        const crystalFlash = Math.pow(Math.max(0, Math.sin((u * 36 + v * 36 + fine * 2) * Math.PI)), 22);
+        const sparkle = hash(x, y, seed + 83) > 0.997 ? 0.2 : 0;
+        const snowHighlight = THREE.MathUtils.clamp(facet * 0.26 + crystalFlash * 0.11 + sparkle, 0, 0.46);
+        for (let channel = 0; channel < 3; channel++) {
+          const shadowToPowder = THREE.MathUtils.lerp(snowShadow[channel], snowPowder[channel], driftBlend);
+          const snowTone = THREE.MathUtils.lerp(shadowToPowder, snowSunlit[channel], snowHighlight);
+          color[p + channel] = clamp(snowTone + (grain - 0.5) * 4);
+        }
+        // Powder stays matte; compressed ridges and exposed crystal facets catch more light.
+        rough[p] = clamp(178 + fine * 56 - facet * 24 - crystalFlash * 32 + (1 - driftBlend) * 12);
+      } else {
+        for (let channel = 0; channel < 3; channel++) {
+          const tint = variation + cracks;
+          const mix = relief > 0.5 ? (relief - 0.5) * 1.35 : (0.5 - relief) * 1.35;
+          const target = relief > 0.5 ? light[channel] : dark[channel];
+          color[p + channel] = clamp(base[channel] * (1 - mix) + target * mix + tint * 0.22);
+        }
+        rough[p] = clamp(kind === 'needle' ? 145 + fine * 70 : 205 + fine * 42);
       }
       color[p + 3] = 255;
-      rough[p] = clamp(kind === 'snow' ? 190 + fine * 55 : kind === 'needle' ? 145 + fine * 70 : 205 + fine * 42);
       rough[p + 1] = rough[p + 2] = 0;
       rough[p + 3] = 255;
     }
@@ -166,9 +205,15 @@ export class TreeMaterialFactory {
       roughness: 0.78, side: THREE.DoubleSide, vertexColors: false,
     });
   }
-  static createSnowMaterial() {
-    return materialFrom('snow', { base: 0xf4f8ff, light: 0xffffff, dark: 0xc8d8e8 }, 419, {
-      roughness: 0.94, metalness: 0.015,
+  static createSnowMaterial(profile: 'fresh' | 'packed' | 'frost' = 'fresh') {
+    const profiles = {
+      fresh: { palette: { base: 0xf4f8ff, light: 0xffffff, dark: 0xb8cce2 }, seed: 419, roughness: 0.96, metalness: 0.005 },
+      packed: { palette: { base: 0xe7eff8, light: 0xffffff, dark: 0x91a9c3 }, seed: 431, roughness: 0.84, metalness: 0.025 },
+      frost: { palette: { base: 0xdcecff, light: 0xffffff, dark: 0x9dbbd8 }, seed: 443, roughness: 0.62, metalness: 0.055 },
+    } as const;
+    const selected = profiles[profile];
+    return materialFrom('snow', selected.palette, selected.seed, {
+      roughness: selected.roughness, metalness: selected.metalness,
     });
   }
   static createConeMaterial(color = 0x80502f) {
