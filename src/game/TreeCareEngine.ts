@@ -1,17 +1,31 @@
 import { GrowthStage, TreeData, WeatherType } from '../types';
 
-/**
- * Small deterministic care model. One real second advances 0.006 simulated days,
- * allowing a complete tree lifecycle to unfold over a relaxed play session.
- */
-const STAGES: { stage: GrowthStage; at: number; height: number; branches: number }[] = [
-  { stage: 'seed', at: 0, height: 0.2, branches: 0 },
-  { stage: 'germination', at: 0.1, height: 0.45, branches: 0 },
-  { stage: 'seedling', at: 1, height: 1.5, branches: 4 },
-  { stage: 'young_tree', at: 5, height: 3.5, branches: 18 },
-  { stage: 'mature_tree', at: 20, height: 6, branches: 42 },
-];
+export const GROWTH_STAGES = [
+  'A Seed of Promise', 'The First Crack', 'Root Awakening', 'A Green Whisper',
+  'Two Tender Needles', 'The First Sprig', 'Tiny Evergreen', 'A Little Pine',
+  'The Young Sapling', 'First Branchlets', 'A Fuller Crown', 'The Layered Sprout',
+  'The Woodland Juvenile', 'Branching Out', 'The Little Fir', 'A Stronger Trunk',
+  'The Shaping Evergreen', 'The Forest Wanderer', 'The Rising Pine', 'The Budding Conifer',
+  'The Woodland Guardian', 'The Broadening Crown', 'The Deep-Rooted Pine',
+  'The Graceful Evergreen', 'The Snow-Kissed Fir', 'The Majestic Conifer',
+  'The Emerald Sentinel', 'The Winter Jewel', 'The Grand Christmas Pine',
+  'The Radiant Evergreen', 'The Evergreen Masterpiece',
+] as const;
 
+export const MAX_GROWTH_STAGE = GROWTH_STAGES.length - 1;
+export function getGrowthStageName(index = 0): string {
+  return GROWTH_STAGES[Math.max(0, Math.min(MAX_GROWTH_STAGE, Math.round(index)))];
+}
+const STAGE_AGES = Array.from({ length: GROWTH_STAGES.length }, (_, index) =>
+  index === 0 ? 0 : Math.pow(index / MAX_GROWTH_STAGE, 1.65) * 20
+);
+function getBroadStage(index: number): GrowthStage {
+  if (index === 0) return 'seed';
+  if (index === 1) return 'germination';
+  if (index <= 8) return 'seedling';
+  if (index <= 19) return 'young_tree';
+  return 'mature_tree';
+}
 const clamp = (value: number, min = 0, max = 100) => Math.max(min, Math.min(max, value));
 
 export class TreeCareEngine {
@@ -28,45 +42,36 @@ export class TreeCareEngine {
     const balance = (moisture + nutrients.nitrogen + nutrients.phosphorus + nutrients.potassium) / 4;
     const stress = moisture < 18 || Math.min(...Object.values(nutrients)) < 12;
     const health = clamp(tree.health + (stress ? -dt * 0.12 : balance > 55 ? dt * 0.012 : -dt * 0.018));
-    const stageIndex = Math.max(0, STAGES.findIndex((item, index) => age >= item.at && (STAGES[index + 1] ? age < STAGES[index + 1].at : true)));
-    const current = STAGES[stageIndex];
-    const next = STAGES[Math.min(stageIndex + 1, STAGES.length - 1)];
-    const growthProgress = current.stage === 'mature_tree'
-      ? 100
-      : clamp(((age - current.at) / Math.max(0.001, next.at - current.at)) * 100);
+    let stageIndex = 0;
+    for (let i = 1; i < STAGE_AGES.length; i++) {
+      if (age >= STAGE_AGES[i]) stageIndex = i;
+      else break;
+    }
+    const currentAge = STAGE_AGES[stageIndex];
+    const nextAge = STAGE_AGES[Math.min(stageIndex + 1, MAX_GROWTH_STAGE)];
+    const growthProgress = stageIndex === MAX_GROWTH_STAGE ? 100 : clamp(((age - currentAge) / Math.max(0.001, nextAge - currentAge)) * 100);
+    const heightProgress = Math.pow(stageIndex / MAX_GROWTH_STAGE, 1.12);
+    const height = stageIndex === 0 ? 0.2 : stageIndex === 1 ? 0.42 : 0.55 + heightProgress * 7.25;
+    const branchesCount = stageIndex < 2 ? 0 : Math.round(3 + (stageIndex - 2) * 2.15);
     return {
-      ...tree,
-      age,
-      moisture,
-      nutrients,
-      health,
-      stage: current.stage,
-      growthProgress,
-      height: current.height,
-      branchesCount: current.branches,
+      ...tree, age, moisture, nutrients, health, stage: getBroadStage(stageIndex),
+      stageIndex, growthProgress, height, branchesCount,
       pests: clamp(tree.pests + (weather === 'sunny' ? dt * 0.002 : dt * 0.001)),
     };
   }
-
   static water(tree: TreeData): TreeData {
     return { ...tree, moisture: clamp(tree.moisture + 28), health: clamp(tree.health + 2) };
   }
-
   static fertilize(tree: TreeData): TreeData {
-    return {
-      ...tree,
-      nutrients: {
-        nitrogen: clamp(tree.nutrients.nitrogen + 24),
-        phosphorus: clamp(tree.nutrients.phosphorus + 24),
-        potassium: clamp(tree.nutrients.potassium + 24),
-      },
-    };
+    return { ...tree, nutrients: {
+      nitrogen: clamp(tree.nutrients.nitrogen + 24),
+      phosphorus: clamp(tree.nutrients.phosphorus + 24),
+      potassium: clamp(tree.nutrients.potassium + 24),
+    }};
   }
-
   static prune(tree: TreeData): TreeData {
     return { ...tree, health: clamp(tree.health + 5), pests: clamp(tree.pests - 4) };
   }
-
   static treatPests(tree: TreeData): TreeData {
     return { ...tree, pests: clamp(tree.pests - 35), health: clamp(tree.health + 3) };
   }
