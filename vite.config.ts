@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages project-site path for https://yuanjing-sudo.github.io/Christmas-tree-/
+    base: '/Christmas-tree-/',
     plugins: [
       react(),
       tailwindcss(),
