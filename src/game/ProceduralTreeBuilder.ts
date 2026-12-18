@@ -30,7 +30,7 @@ export class ProceduralTreeBuilder {
     const canopyRadius = 0.42 + progress * 1.9;
     const branchMaterial = new THREE.MeshStandardMaterial({ color: 0x563a25, roughness: 0.95 });
     const foliage: VoxelData[] = [], snow: VoxelData[] = [], cones: VoxelData[] = [];
-    const needlesPerBranch = Math.round(5 + progress * 22);
+    const needlesPerBranch = Math.round(12 + progress * 34);
     for (let tier = 0; tier < tiers; tier++) {
       const t = (tier + 0.55) / tiers, y = Math.max(0.35, 0.32 + t * (height - 0.42));
       const tierRadius = canopyRadius * (1 - t * 0.84);
@@ -62,7 +62,17 @@ export class ProceduralTreeBuilder {
           const px = end.x * (0.48 + along * 0.58) + Math.cos(angle + 1.1) * radial;
           const pz = end.z * (0.48 + along * 0.58) + Math.sin(angle + 1.1) * radial;
           const py = end.y + (seeded(i * 13 + arm * 29 + tier * 41 + stage) - 0.5) * (0.12 + progress * 0.34);
-          foliage.push({ x: px, y: py, z: pz, color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage)) });
+          const needleAngle = angle + (seeded(i * 23 + tier * 7 + arm) - 0.5) * 1.35;
+          const needleTilt = -0.12 - seeded(i * 31 + arm * 11 + tier) * 0.48;
+          foliage.push({
+            x: px, y: py, z: pz,
+            dx: Math.cos(needleAngle) * 0.82,
+            dy: needleTilt,
+            dz: Math.sin(needleAngle) * 0.82,
+            length: 0.78 + seeded(i * 43 + arm * 5 + tier * 17) * 0.62,
+            width: 0.72 + seeded(i * 59 + arm * 13 + tier * 3) * 0.42,
+            color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage)),
+          });
           if (stage >= 10 && seeded(i * 17 + tier * 53 + arm * 7 + stage) > 0.68 - progress * 0.12) snow.push({ x: px, y: py + 0.035, z: pz, color: stage >= 24 ? 0xf3f8ff : 0xdcecf5 });
           if (stage >= 24 && i % 13 === 0 && seeded(i + arm * 7 + tier * 11) > 0.52) cones.push({ x: px * 0.94, y: py - 0.08, z: pz * 0.94, color: 0x8a4c2d });
         }
