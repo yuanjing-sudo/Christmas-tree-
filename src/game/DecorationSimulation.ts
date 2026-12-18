@@ -37,7 +37,7 @@ export class DecorationSimulation {
     const silhouette = this.canopyRadius * (1 - t * 0.84) + 0.17 + Math.max(0, (this.stageIndex - 2) / 28) * 0.17;
     const angle = Math.atan2(position.z, position.x);
     const currentRadius = Math.hypot(position.x, position.z);
-    const targetRadius = Math.min(silhouette + 0.13, Math.max(currentRadius, silhouette - 0.025) + 0.105);
+    const targetRadius = Math.min(silhouette + 0.17, Math.max(currentRadius, silhouette - 0.025) + 0.14);
     position.set(Math.cos(angle) * targetRadius, y, Math.sin(angle) * targetRadius);
     return position;
   }
