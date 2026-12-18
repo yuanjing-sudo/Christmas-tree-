@@ -114,7 +114,7 @@ export class GardenPollinationSystem {
 
   setPlants(plants: GardenPlantPlacement[]) {
     this.targets = plants
-      .filter((plant) => ['snowdrop', 'winter-heather', 'blue-aster', 'lavender'].includes(plant.species))
+      .filter((plant) => ['snowdrop', 'winter-heather', 'blue-aster', 'lavender', 'winter-rose', 'camellia', 'primrose', 'hebe'].includes(plant.species))
       .map((plant) => new THREE.Vector3(plant.position.x, plant.position.y + 0.3, plant.position.z));
     this.pollinators.forEach((pollinator, index) => {
       if (this.targets.length) this.chooseTarget(pollinator, index);
