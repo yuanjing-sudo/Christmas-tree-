@@ -1,6 +1,6 @@
 export type GameState = 'title' | 'playing' | 'paused' | 'victory';
 
-export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'light';
+export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'present' | 'light';
 
 export type GrowthStage = 'seed' | 'germination' | 'seedling' | 'young_tree' | 'mature_tree';
 
