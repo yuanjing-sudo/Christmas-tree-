@@ -20,6 +20,7 @@ import { ForestFloorSimulation } from '../game/ForestFloorSimulation';
 import { TreePhenologySystem } from '../game/TreePhenologySystem';
 import { TrunkAnatomySystem } from '../game/TrunkAnatomySystem';
 import { GardenMicroclimateSystem } from '../game/GardenMicroclimateSystem';
+import { GroundWildlifeSimulation } from '../game/GroundWildlifeSimulation';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -48,6 +49,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const phenologyStageRef = useRef(-1);
   const trunkRef = useRef<TrunkAnatomySystem | null>(null);
   const microclimateRef = useRef<GardenMicroclimateSystem | null>(null);
+  const groundWildlifeRef = useRef<GroundWildlifeSimulation | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -62,6 +64,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     const world = new WorldScene(container, (delta) => {
       decoSimRef.current?.animate();
       wildlifeSimRef.current?.update(delta, wildlifeDataRef.current);
+      groundWildlifeRef.current?.update(delta, wildlifeDataRef.current);
       treeSimRef.current?.animate(delta, world.getWindStrength());
       careEffectsRef.current?.animate(delta);
       gardenEffectsRef.current?.animate(delta);
@@ -132,6 +135,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
     const wildlifeSim = new WildlifeSimulation(world.scene, saveData.wildlife);
     wildlifeSimRef.current = wildlifeSim;
+    const groundWildlife = new GroundWildlifeSimulation(world.scene, saveData.wildlife, { lowPower, count: lowPower ? 1 : 3 });
+    groundWildlifeRef.current = groundWildlife;
+    groundWildlife.setEnvironment(saveData.weather, saveData.timeOfDay, world.getWindStrength());
 
     const decoSim = new DecorationSimulation(world.scene, treeSim.getDecorationAnchor());
     decoSimRef.current = decoSim;
@@ -240,6 +246,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     return () => {
       container.removeEventListener('click', handleClick);
       wildlifeSim.dispose();
+      groundWildlife.dispose();
       decoSim.dispose();
       careEffects.dispose();
       gardenEffects.dispose();
@@ -268,6 +275,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       phenologyStageRef.current = -1;
       trunkRef.current = null;
       microclimateRef.current = null;
+      groundWildlifeRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
@@ -284,6 +292,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     phenologyRef.current?.setWeather(saveData.weather);
     forestFloorRef.current?.setTime(saveData.timeOfDay);
     microclimateRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    groundWildlifeRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
     phenologyRef.current?.setWeather(saveData.weather);
     trunkRef.current?.setWeather(saveData.weather);
   }, [saveData.weather, saveData.timeOfDay]);
