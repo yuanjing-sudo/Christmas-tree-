@@ -70,6 +70,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     const treeSim = new TreeSimulation(world.scene, lowPower);
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
+    treeSim.setWeather(saveData.weather);
     const careEffects = new TreeCareEffects(world.scene);
     careEffectsRef.current = careEffects;
     const gardenEffects = new GardenAnimationDirector(world.scene, world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches);
@@ -241,6 +242,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   // Keep each scene subsystem in sync without rebuilding ornaments/lights on every care tick.
   useEffect(() => {
     treeSimRef.current?.updateTree(saveData.tree);
+    treeSimRef.current?.setWeather(saveData.weather);
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
     worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
   }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
