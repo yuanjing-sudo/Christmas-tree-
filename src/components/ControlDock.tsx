@@ -26,6 +26,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
     { id: 'prune', name: 'Prune', icon: <Scissors className="w-5 h-5" /> },
     { id: 'pest', name: 'Pest Care', icon: <Shield className="w-5 h-5" /> },
     { id: 'ornament', name: 'Ornaments', icon: <Gift className="w-5 h-5" /> },
+    { id: 'present', name: 'Place Present', icon: <Gift className="w-5 h-5 text-pink-300" /> },
     { id: 'light', name: 'Fairy Lights', icon: <Sun className="w-5 h-5" /> },
   ];
 
