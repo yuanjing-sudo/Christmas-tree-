@@ -90,7 +90,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
               position: { x: point.x, y: Math.max(1.0, point.y), z: point.z },
             };
             const updatedOrnaments = [...prev.ornaments, newOrnament];
-            decoSim.updateOrnaments(updatedOrnaments);
             return {
               ...prev,
               xp: prev.xp + 25,
@@ -134,18 +133,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     };
   }, []);
 
-  // Update simulation when saveData changes
+  // Keep each scene subsystem in sync without rebuilding ornaments/lights on every care tick.
   useEffect(() => {
-    if (treeSimRef.current) {
-      treeSimRef.current.updateTree(saveData.tree);
-    }
-    if (worldRef.current) {
-      worldRef.current.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
-    }
-    if (decoSimRef.current) {
-      decoSimRef.current.updateLights(saveData.lightsEnabled, saveData.lightPattern);
-    }
-  }, [saveData]);
+    treeSimRef.current?.updateTree(saveData.tree);
+    worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
+  }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
+
+  useEffect(() => {
+    decoSimRef.current?.updateOrnaments(saveData.ornaments);
+  }, [saveData.ornaments]);
+
+  useEffect(() => {
+    decoSimRef.current?.updateLights(saveData.lightsEnabled, saveData.lightPattern);
+  }, [saveData.lightsEnabled, saveData.lightPattern]);
 
   return <div ref={containerRef} className="absolute inset-0 w-full h-full overflow-hidden" />;
 };
