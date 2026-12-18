@@ -126,6 +126,14 @@ export class WildlifeSimulation {
     const dark = new THREE.MeshStandardMaterial({ color: 0x211a17, roughness: 0.22 });
     const noseMat = new THREE.MeshStandardMaterial({ color: 0x56352e, roughness: 0.45 });
     const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    // Each squirrel receives a deterministic coat pattern and its own texture
+    // instances: warm gradient underfur, fine guard-hair strokes and subtle mottling.
+    const coatTexture = makeFurTexture(index, 0x9b6038, 0xd99a62);
+    const highlightTexture = makeFurTexture(index + 17, 0xc98550, 0xf0bd86);
+    const creamTexture = makeFurTexture(index + 31, 0xe8d5b8, 0xfff2dc);
+    fur.map = coatTexture; fur.color.set(0xffffff); fur.needsUpdate = true;
+    furLight.map = highlightTexture; furLight.color.set(0xffffff); furLight.needsUpdate = true;
+    cream.map = creamTexture; cream.color.set(0xffffff); cream.needsUpdate = true;
     const sphere = (mat: THREE.Material, scale: [number, number, number], pos: [number, number, number], parent: THREE.Group) => {
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
       mesh.scale.set(...scale); mesh.position.set(...pos); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
@@ -184,8 +192,34 @@ export class WildlifeSimulation {
       new THREE.Vector3(0.16, 0.58, 0.015),
       new THREE.Vector3(0.205, 0.48, 0.045),
     ]);
-    const tailGeo = new THREE.TubeGeometry(curve, 28, 0.105, 12, false);
-    const tailMesh = new THREE.Mesh(tailGeo, fur); tailMesh.castShadow = true; tailMesh.receiveShadow = true; tail.add(tailMesh);
+    const tailGeo = new THREE.TubeGeometry(curve, 40, 0.112, 16, false);
+    // Vertex-coloured tail: darker roots, copper midtones and sunlit tips.
+    const tailPositions = tailGeo.getAttribute('position');
+    const tailColors = new Float32Array(tailPositions.count * 3);
+    const tailColorA = new THREE.Color(0x754329), tailColorB = new THREE.Color(0xb66e40), tailColorC = new THREE.Color(0xe1a36b);
+    const tailY = Array.from({ length: tailPositions.count }, (_, v) => tailPositions.getY(v));
+    const minTailY = Math.min(...tailY), maxTailY = Math.max(...tailY);
+    for (let v = 0; v < tailPositions.count; v++) {
+      const t = (tailY[v] - minTailY) / Math.max(0.001, maxTailY - minTailY);
+      const shade = t < 0.58 ? tailColorA.clone().lerp(tailColorB, t / 0.58) : tailColorB.clone().lerp(tailColorC, (t - 0.58) / 0.42);
+      tailColors[v * 3] = shade.r; tailColors[v * 3 + 1] = shade.g; tailColors[v * 3 + 2] = shade.b;
+    }
+    tailGeo.setAttribute('color', new THREE.BufferAttribute(tailColors, 3));
+    const tailMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92 });
+    const tailMesh = new THREE.Mesh(tailGeo, tailMaterial); tailMesh.castShadow = true; tailMesh.receiveShadow = true; tail.add(tailMesh);
+    // Fine curved guard hairs follow the plume silhouette and catch the light.
+    const tailHairMat = new THREE.MeshStandardMaterial({ color: 0xe6b17e, roughness: 1, transparent: true, opacity: 0.76 });
+    for (let strand = 0; strand < 9; strand++) {
+      const u = strand / 8;
+      const hairCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.07 + u * 0.025, 0.08, 0.012),
+        new THREE.Vector3(-0.075 + u * 0.035, 0.27, 0.02),
+        new THREE.Vector3(-0.025 + u * 0.055, 0.46, 0.028),
+        new THREE.Vector3(0.08 + u * 0.045, 0.57, 0.04),
+      ]);
+      const hair = new THREE.Mesh(new THREE.TubeGeometry(hairCurve, 16, 0.0035, 4, false), tailHairMat);
+      tail.add(hair);
+    }
     // Soft lighter edging follows the outer curve like natural tail fur.
     const edgeCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.055, 0.12, 0.012),
@@ -196,6 +230,27 @@ export class WildlifeSimulation {
     ]);
     const edge = new THREE.Mesh(new THREE.TubeGeometry(edgeCurve, 24, 0.027, 8, false), furLight);
     edge.castShadow = true; tail.add(edge);
+
+    // Individual facial markings and sculpted cheek tufts break up the smooth toy-like silhouette.
+    const browMat = new THREE.MeshStandardMaterial({ color: 0x75472f, roughness: 0.95 });
+    for (const side of [-1, 1]) {
+      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.045, 3, 5), browMat);
+      brow.position.set(side * 0.105, 0.087, 0.165); brow.rotation.z = side * -0.42; head.add(brow);
+      for (let tuft = 0; tuft < 3; tuft++) {
+        const tuftCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * (0.13 + tuft * 0.012), -0.085 - tuft * 0.014, 0.12),
+          new THREE.Vector3(side * (0.18 + tuft * 0.018), -0.11 - tuft * 0.012, 0.13),
+          new THREE.Vector3(side * (0.205 + tuft * 0.016), -0.14 - tuft * 0.012, 0.11),
+        ]);
+        head.add(new THREE.Mesh(new THREE.TubeGeometry(tuftCurve, 8, 0.008 - tuft * 0.001, 5, false), furLight));
+      }
+      // Tiny ear-fur tips make the ear outline less geometric.
+      const ear = ears[side === -1 ? 0 : 1];
+      const earTip = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.085, 6), furLight);
+      earTip.position.set(0, 0.12, 0); earTip.rotation.z = side * -0.16; ear.add(earTip);
+    }
+    // A subtle darker dorsal stripe fades into the shoulder coat.
+    sphere(furLight, [0.045, 0.16, 0.055], [0, 0.37, -0.145], group).rotation.x = -0.2;
 
     // Fine whiskers, subtle and short so the face stays clean at game scale.
     const whiskerMat = new THREE.LineBasicMaterial({ color: 0xd8c7ad, transparent: true, opacity: 0.72 });
@@ -261,4 +316,32 @@ export class WildlifeSimulation {
     this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); });
     this.root.removeFromParent(); this.twigMat.dispose();
   }
+}
+
+function makeFurTexture(seed: number, baseHex: number, highlightHex: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+  const base = new THREE.Color(baseHex), light = new THREE.Color(highlightHex);
+  const gradient = ctx.createLinearGradient(0, 0, 256, 256);
+  gradient.addColorStop(0, '#' + light.getHexString());
+  gradient.addColorStop(0.42, '#' + base.clone().lerp(light, 0.28).getHexString());
+  gradient.addColorStop(1, '#' + base.clone().multiplyScalar(0.72).getHexString());
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 256, 256);
+  // Fine directional strokes mimic short layered guard hairs, not a noisy speckle.
+  let state = (seed + 1) * 2654435761;
+  const random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  for (let i = 0; i < 1500; i++) {
+    const x = random() * 256, y = random() * 256, length = 3 + random() * 13;
+    ctx.strokeStyle = random() > 0.52 ? 'rgba(255,224,185,0.12)' : 'rgba(65,35,20,0.10)';
+    ctx.lineWidth = 0.35 + random() * 0.7;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + (random() - 0.5) * 3, y + length * 0.5, x + (random() - 0.5) * 5, y + length); ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1.4, 1.4);
+  texture.anisotropy = 4;
+  return texture;
 }
