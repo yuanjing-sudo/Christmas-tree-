@@ -240,7 +240,7 @@ export class GardenInteractionSystem {
       const progress = clamp(ripple.age / ripple.lifetime, 0, 1);
       const scale = 0.2 + progress * ripple.maxRadius * 3;
       ripple.mesh.scale.set(scale, scale, scale);
-      ripple.mesh.material.opacity = (1 - progress) * 0.42;
+      (ripple.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - progress) * 0.42;
       ripple.mesh.rotation.z = Math.sin(ripple.age * 2 + ripple.phase) * 0.05;
       if (progress >= 1) {
         this.root.remove(ripple.mesh);
@@ -256,7 +256,7 @@ export class GardenInteractionSystem {
       const fade = clamp(1 - patch.age / patch.lifetime, 0, 1);
       const scale = 0.75 + (1 - fade) * 0.4;
       patch.mesh.scale.set(scale, scale, scale);
-      patch.mesh.material.opacity = fade * 0.18 * patch.strength;
+      (patch.mesh.material as THREE.MeshBasicMaterial).opacity = fade * 0.18 * patch.strength;
       if (fade <= 0) {
         this.root.remove(patch.mesh);
         this.dampPatches.splice(i, 1);
