@@ -63,6 +63,8 @@ export class GardenInteractionSystem {
   private readonly particleMaterials: Record<EffectKind, THREE.MeshStandardMaterial>;
   private readonly rippleMaterial: THREE.MeshBasicMaterial;
   private readonly dampMaterial: THREE.MeshBasicMaterial;
+  private readonly rippleGeometry: THREE.RingGeometry;
+  private readonly dampGeometry: THREE.CircleGeometry;
   private readonly reusableVector = new THREE.Vector3();
   private elapsed = 0;
   private disposed = false;
@@ -96,6 +98,8 @@ export class GardenInteractionSystem {
     this.dampMaterial = this.remember(new THREE.MeshBasicMaterial({
       color: 0x263b2b, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
     }));
+    this.rippleGeometry = this.remember(new THREE.RingGeometry(0.08, 0.11, 32));
+    this.dampGeometry = this.remember(new THREE.CircleGeometry(1, 28));
   }
 
   private remember<T extends THREE.BufferGeometry | THREE.Material>(value: T): T {
@@ -128,8 +132,7 @@ export class GardenInteractionSystem {
   }
 
   private addRipple(position: THREE.Vector3, maxRadius = 0.7, lifetime = 1.3) {
-    const geometry = this.remember(new THREE.RingGeometry(0.08, 0.11, 32));
-    const mesh = new THREE.Mesh(geometry, this.rippleMaterial);
+    const mesh = new THREE.Mesh(this.rippleGeometry, this.rippleMaterial);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.copy(position);
     mesh.position.y = Math.max(0.39, position.y) + 0.012;
@@ -138,12 +141,12 @@ export class GardenInteractionSystem {
   }
 
   private addDampPatch(position: THREE.Vector3, strength = 1) {
-    const geometry = this.remember(new THREE.CircleGeometry(0.18 + this.random() * 0.12, 28));
-    const mesh = new THREE.Mesh(geometry, this.dampMaterial);
+    const mesh = new THREE.Mesh(this.dampGeometry, this.dampMaterial);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.copy(position);
     mesh.position.y = 0.405;
-    mesh.scale.set(0.5, 0.5, 0.5);
+    const patchScale = 0.18 + this.random() * 0.12;
+    mesh.scale.set(patchScale, patchScale, patchScale);
     this.root.add(mesh);
     this.dampPatches.push({ mesh, age: 0, lifetime: 9 + this.random() * 7, strength });
     while (this.dampPatches.length > 12) {
