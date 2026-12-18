@@ -33,7 +33,7 @@ interface GameCanvasProps {
   activeTool: ToolType;
   onUpdateSave: (updater: (prev: GameSaveData) => GameSaveData) => void;
   onInspect: () => void;
-  onGardenAction: (kind: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe') => void;
+  onGardenAction: (kind: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe' | 'plant') => void;
   cameraPreset: CameraPreset;
   plantSpecies: GardenPlantSpecies;
   photoRequest: number;
@@ -227,6 +227,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           return { ...prev, xp: prev.xp + 5, gardenPlants: [...(prev.gardenPlants ?? []), placement] };
         });
         soundManager.playChime(740, 0.22);
+        onGardenActionRef.current('plant');
         return;
       }
 
