@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown } from 'lucide-react';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen } from 'lucide-react';
 import { ToolType } from '../types';
 
 interface ControlDockProps {
@@ -8,6 +8,7 @@ interface ControlDockProps {
   onOpenInventory: () => void;
   onOpenTreePanel: () => void;
   onOpenWildlifePanel: () => void;
+  onOpenQuests: () => void;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -16,6 +17,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onOpenInventory,
   onOpenTreePanel,
   onOpenWildlifePanel,
+  onOpenQuests,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -100,6 +102,16 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         >
           <Sparkles className="w-5 h-5 text-sky-400" />
           <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Ecosystem</span>
+        </button>
+
+        <button
+          onClick={onOpenQuests}
+          aria-label="Open garden journal"
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Garden Journal"
+        >
+          <BookOpen className="w-5 h-5 text-amber-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Journal</span>
         </button>
       </div>
     </div>
