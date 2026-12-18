@@ -8,6 +8,8 @@ import { getGrowthNarrative, getAllGrowthNarratives } from '../TreeGrowthNarrati
 import { getGardenWeatherForecast } from '../GardenWeatherForecast';
 import { TreeData, WildlifeData, GardenPlantPlacement } from '../../types';
 import { GardenEcosystemAnalytics } from '../GardenEcosystemAnalytics';
+import { GardenAchievementDirector } from '../GardenAchievementDirector';
+import { createCareHistoryEntry, summarizeCareHistory } from '../TreeCareHistory';
 
 function makeTree(overrides: Partial<TreeData> = {}): TreeData {
   return {
@@ -195,5 +197,45 @@ describe('garden biodiversity analytics', () => {
     assert.ok(rich.biodiversityScore > sparse.biodiversityScore);
     assert.ok(rich.pollinatorSupport > sparse.pollinatorSupport);
     assert.ok(rich.factors.reduce((sum, factor) => sum + factor.weight, 0) > 0.99);
+  });
+});
+
+
+describe('garden achievements and care history', () => {
+  it('unlocks achievements from measurable player progress only once', () => {
+    const director = new GardenAchievementDirector();
+    const tree = makeTree({ stageIndex: 5 });
+    const wildlife: WildlifeData = { birdsCount: 0, squirrelsCount: 0, nestsCount: 0, squirrelHomesCount: 0, ecosystemHealth: 30 };
+    const history = [createCareHistoryEntry('water', tree, 1000)];
+    const first = director.evaluate(tree, wildlife, [], history, 10);
+    assert.ok(first.achievements.find((item) => item.id === 'first-water')?.unlocked);
+    assert.ok(first.newlyUnlocked.some((item) => item.id === 'first-water'));
+    const second = director.evaluate(tree, wildlife, [], history, 10);
+    assert.equal(second.newlyUnlocked.length, 0);
+  });
+
+  it('restores previously unlocked achievements without rewarding them again', () => {
+    const director = new GardenAchievementDirector(['first-water']);
+    const wildlife: WildlifeData = { birdsCount: 0, squirrelsCount: 0, nestsCount: 0, squirrelHomesCount: 0, ecosystemHealth: 30 };
+    const history = [createCareHistoryEntry('water', makeTree(), 1000)];
+    const result = director.evaluate(makeTree(), wildlife, [], history, 10);
+    assert.equal(result.newlyUnlocked.length, 0);
+    assert.ok(result.unlockedIds.includes('first-water'));
+  });
+
+  it('summarizes recent care actions and consecutive care days', () => {
+    const tree = makeTree();
+    const day = 24 * 60 * 60 * 1000;
+    const history = [
+      createCareHistoryEntry('water', tree, day),
+      createCareHistoryEntry('feed', tree, day * 2),
+      createCareHistoryEntry('water', tree, day * 3),
+    ];
+    const summary = summarizeCareHistory(history);
+    assert.equal(summary.totalActions, 3);
+    assert.equal(summary.actionCounts.water, 2);
+    assert.equal(summary.actionCounts.feed, 1);
+    assert.equal(summary.careStreak, 3);
+    assert.equal(summary.recent.length, 3);
   });
 });
