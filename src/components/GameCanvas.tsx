@@ -16,6 +16,8 @@ import { GardenInteractionSystem } from '../game/GardenInteractionSystem';
 import { GardenLightingSystem } from '../game/GardenLightingSystem';
 import { GardenEcologySystem } from '../game/GardenEcologySystem';
 import { SceneQualityController } from '../game/SceneQualityController';
+import { ForestFloorSimulation } from '../game/ForestFloorSimulation';
+import { TreePhenologySystem } from '../game/TreePhenologySystem';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -39,6 +41,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const lightingRef = useRef<GardenLightingSystem | null>(null);
   const ecologyRef = useRef<GardenEcologySystem | null>(null);
   const qualityRef = useRef<SceneQualityController | null>(null);
+  const forestFloorRef = useRef<ForestFloorSimulation | null>(null);
+  const phenologyRef = useRef<TreePhenologySystem | null>(null);
+  const phenologyStageRef = useRef(-1);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -63,6 +68,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       lightingRef.current?.animate(delta);
       ecologyRef.current?.animate(delta);
       qualityRef.current?.update(delta);
+      forestFloorRef.current?.animate(delta);
+      phenologyRef.current?.animate(delta, world.getWindStrength());
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
@@ -76,6 +83,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
     treeSim.setWeather(saveData.weather);
+    const forestFloor = new ForestFloorSimulation(world.scene, { lowPower, density: lowPower ? 0.58 : 1 });
+    forestFloorRef.current = forestFloor;
+    forestFloor.setWeather(saveData.weather);
+    forestFloor.setMoisture(saveData.tree.moisture / 100);
+    forestFloor.setTime(saveData.timeOfDay);
+    const phenology = new TreePhenologySystem(treeSim.getDecorationAnchor(), { lowPower, detailScale: lowPower ? 0.55 : 1 });
+    phenologyRef.current = phenology;
+    phenology.rebuild(saveData.tree, saveData.weather);
+    phenologyStageRef.current = saveData.tree.stageIndex ?? 0;
     const careEffects = new TreeCareEffects(world.scene);
     careEffectsRef.current = careEffects;
     const gardenEffects = new GardenAnimationDirector(world.scene, world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches);
@@ -220,6 +236,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       lighting.dispose();
       ecology.dispose();
       quality.dispose();
+      forestFloor.dispose();
+      phenology.dispose();
       careEffectsRef.current = null;
       gardenEffectsRef.current = null;
       gardenDetailRef.current = null;
@@ -229,6 +247,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       lightingRef.current = null;
       ecologyRef.current = null;
       qualityRef.current = null;
+      forestFloorRef.current = null;
+      phenologyRef.current = null;
+      phenologyStageRef.current = -1;
       world.stopLoop();
       worldRef.current = null;
     };
@@ -241,6 +262,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     wildlifeDetailRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
     lightingRef.current?.setEnvironment(saveData.timeOfDay, saveData.weather);
     ecologyRef.current?.setWeather(saveData.weather);
+    forestFloorRef.current?.setWeather(saveData.weather);
+    phenologyRef.current?.setWeather(saveData.weather);
+    forestFloorRef.current?.setTime(saveData.timeOfDay);
   }, [saveData.weather, saveData.timeOfDay]);
 
   useEffect(() => {
@@ -253,6 +277,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current?.setWeather(saveData.weather);
     decoSimRef.current?.setTreeShape(saveData.tree);
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
+    forestFloorRef.current?.setMoisture(saveData.tree.moisture / 100);
+    const nextPhenologyStage = saveData.tree.stageIndex ?? 0;
+    if (nextPhenologyStage !== phenologyStageRef.current) {
+      phenologyRef.current?.rebuild(saveData.tree, saveData.weather);
+      phenologyStageRef.current = nextPhenologyStage;
+    }
     worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
   }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
 
