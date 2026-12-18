@@ -109,6 +109,5 @@ export class SceneQualityController {
 
   public dispose() {
     this.disposed = true;
-    this.onChange = undefined;
   }
 }
