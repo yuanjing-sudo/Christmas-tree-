@@ -269,7 +269,7 @@ describe('progression summaries and edge cases', () => {
     assert.ok(snapshot.level >= 2);
     assert.ok(snapshot.xpForNextLevel > 0);
     assert.equal(snapshot.totalObjectives, director.getAllObjectives().length);
-    assert.equal(snapshot.currentEvent, null);
+    assert.equal(snapshot.currentEvent?.id, 'winter-sunbeam');
   });
 
   it('preserves objective completion through serialization', () => {
