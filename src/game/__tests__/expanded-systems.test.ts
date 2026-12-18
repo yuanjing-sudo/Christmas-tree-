@@ -47,6 +47,8 @@ describe('expanded garden interactions', () => {
     planting.animate(0.016, 0.45);
     assert.equal(scene.children.length, 1);
     assert.equal(placements.length, 16);
+    assert.equal(planting.getPlantCount(), 16);
+    assert.equal(planting.getSpeciesCount(), 16);
     planting.dispose();
     assert.equal(scene.children.length, 0);
   });
