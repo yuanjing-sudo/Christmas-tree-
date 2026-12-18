@@ -27,6 +27,14 @@ export const GARDEN_PLANT_CATALOG: { id: GardenPlantSpecies; name: string; descr
   { id: 'juniper', name: 'Dwarf Juniper', description: 'A compact evergreen shrub with blue-green foliage.', color: 0x527d75 },
   { id: 'holly', name: 'Winter Holly', description: 'Glossy leaves with bright berries for a festive accent.', color: 0x36784c },
   { id: 'lavender', name: 'Winter Lavender', description: 'Slender stems with muted violet flower spikes.', color: 0x9b83bb },
+  { id: 'blueberry', name: 'Blueberry Shrub', description: 'A compact shrub with small blue berries and fresh green leaves.', color: 0x526baf },
+  { id: 'snowberry', name: 'Snowberry', description: 'A delicate winter shrub with pearl-white berries.', color: 0xe7e8df },
+  { id: 'winter-rose', name: 'Winter Rose', description: 'Soft pink blooms held above dark evergreen leaves.', color: 0xd88e9c },
+  { id: 'camellia', name: 'Camellia', description: 'Glossy leaves and layered flowers for a sheltered woodland corner.', color: 0xd66c7e },
+  { id: 'primrose', name: 'Primrose', description: 'Low rosettes with cheerful, soft yellow spring flowers.', color: 0xe7d56c },
+  { id: 'dwarf-pine', name: 'Dwarf Pine', description: 'A miniature evergreen with a dense, rounded silhouette.', color: 0x487d55 },
+  { id: 'hebe', name: 'Hebe', description: 'A tidy evergreen shrub with upright violet flower spikes.', color: 0x8877b9 },
+  { id: 'red-berry', name: 'Red Berry Shrub', description: 'A low leafy shrub dotted with bright red winter berries.', color: 0xb74445 },
 ];
 
 const TAU = Math.PI * 2;
@@ -120,7 +128,7 @@ export class GardenPlantingSystem {
         }
         group.add(ring);
       }
-    } else if (species === 'holly') {
+    } else if (species === 'holly' || species === 'blueberry' || species === 'snowberry' || species === 'red-berry') {
       for (let leaf = 0; leaf < 8; leaf++) {
         const angle = (leaf / 8) * TAU;
         const leafMesh = this.add(group, new THREE.SphereGeometry(0.075, 8, 6), green);
@@ -128,13 +136,55 @@ export class GardenPlantingSystem {
         leafMesh.position.set(Math.cos(angle) * 0.09, 0.16 + (leaf % 3) * 0.06, Math.sin(angle) * 0.09);
         leafMesh.rotation.y = -angle;
       }
-      for (let berry = 0; berry < 5; berry++) {
-        const angle = (berry / 5) * TAU;
-        const fruit = this.add(group, new THREE.SphereGeometry(0.025, 7, 5), berries);
-        fruit.position.set(Math.cos(angle) * 0.08, 0.14 + (berry % 2) * 0.05, Math.sin(angle) * 0.08);
+      const fruitColor = species === 'blueberry' ? 0x5367a9 : species === 'snowberry' ? 0xe6e6dc : species === 'red-berry' ? 0xb8323a : 0xb72e35;
+      const fruitMaterial = this.material(fruitColor, 0.3);
+      const fruitCount = species === 'blueberry' ? 9 : 7;
+      for (let berry = 0; berry < fruitCount; berry++) {
+        const angle = (berry / fruitCount) * TAU;
+        const fruit = this.add(group, new THREE.SphereGeometry(0.022 + (berry % 3) * 0.003, 7, 5), fruitMaterial);
+        fruit.position.set(Math.cos(angle) * (0.07 + (berry % 2) * 0.025), 0.12 + (berry % 3) * 0.045, Math.sin(angle) * (0.07 + (berry % 2) * 0.025));
+      }
+    } else if (species === 'dwarf-pine') {
+      for (let tier = 0; tier < 5; tier++) {
+        const ring = new THREE.Group();
+        ring.position.y = 0.08 + tier * 0.075;
+        const count = 7 + tier * 2;
+        for (let needle = 0; needle < count; needle++) {
+          const angle = (needle / count) * TAU + tier * 0.18;
+          const sprig = this.add(ring, new THREE.ConeGeometry(0.035, 0.18, 5), green);
+          sprig.position.set(Math.cos(angle) * (0.11 - tier * 0.012), 0, Math.sin(angle) * (0.11 - tier * 0.012));
+          sprig.rotation.z = Math.cos(angle) * 0.65;
+          sprig.rotation.x = Math.sin(angle) * 0.65;
+        }
+        group.add(ring);
+      }
+    } else if (species === 'winter-rose' || species === 'camellia' || species === 'primrose') {
+      const leafCount = species === 'camellia' ? 9 : 6;
+      for (let leaf = 0; leaf < leafCount; leaf++) {
+        const angle = (leaf / leafCount) * TAU;
+        const leafMesh = this.add(group, new THREE.SphereGeometry(0.075, 8, 6), green);
+        leafMesh.scale.set(0.48, 0.14, 1.2);
+        leafMesh.position.set(Math.cos(angle) * 0.09, 0.08 + (leaf % 3) * 0.035, Math.sin(angle) * 0.09);
+        leafMesh.rotation.y = -angle;
+      }
+      const bloomCount = species === 'camellia' ? 3 : species === 'winter-rose' ? 2 : 4;
+      for (let bloomIndex = 0; bloomIndex < bloomCount; bloomIndex++) {
+        const bloom = new THREE.Group();
+        bloom.position.set((this.randomOffset(bloomIndex) - 0.5) * 0.16, species === 'primrose' ? 0.12 : 0.2 + (bloomIndex % 2) * 0.05, (this.randomOffset(bloomIndex + 7) - 0.5) * 0.16);
+        const petals = species === 'camellia' ? 10 : 6;
+        for (let petalIndex = 0; petalIndex < petals; petalIndex++) {
+          const angle = (petalIndex / petals) * TAU;
+          const petalMesh = this.add(bloom, new THREE.SphereGeometry(species === 'primrose' ? 0.045 : 0.06, 7, 5), petal);
+          petalMesh.scale.set(0.48, 0.16, 1.05);
+          petalMesh.position.set(Math.cos(angle) * 0.045, 0, Math.sin(angle) * 0.045);
+          petalMesh.rotation.y = -angle;
+        }
+        const heart = this.add(bloom, new THREE.SphereGeometry(0.022, 7, 5), center);
+        heart.position.y = 0.01;
+        group.add(bloom);
       }
     } else {
-      const stemCount = species === 'lavender' ? 5 : species === 'winter-heather' ? 7 : 1;
+      const stemCount = species === 'lavender' ? 5 : species === 'winter-heather' ? 7 : species === 'hebe' ? 5 : 1;
       for (let stemIndex = 0; stemIndex < stemCount; stemIndex++) {
         const stem = new THREE.Group();
         stem.position.set((this.seededOffset(placement.id, stemIndex) - 0.5) * 0.12, 0, (this.seededOffset(placement.id, stemIndex + 10) - 0.5) * 0.12);
@@ -146,7 +196,7 @@ export class GardenPlantingSystem {
           bell.scale.set(0.55, 0.75, 0.55);
           bell.position.y = height;
           bell.rotation.z = 0.22;
-        } else if (species === 'lavender') {
+        } else if (species === 'lavender' || species === 'hebe') {
           for (let bud = 0; bud < 6; bud++) {
             const bloom = this.add(stem, new THREE.SphereGeometry(0.028, 6, 5), petal);
             bloom.position.set((bud % 2 ? 0.025 : -0.025), height * (0.62 + bud * 0.055), 0);
@@ -175,6 +225,11 @@ export class GardenPlantingSystem {
     group.scale.setScalar(clamp(placement.scale, 0.55, 1.7));
     this.root.add(group);
     return { group, species, phase: this.seededOffset(placement.id, 37) * TAU, sway: 0.05 + this.seededOffset(placement.id, 53) * 0.08, baseY, baseScale: clamp(placement.scale, 0.55, 1.7) };
+  }
+
+  private randomOffset(salt: number) {
+    const value = Math.sin((salt + 1) * 12.9898) * 43758.5453;
+    return value - Math.floor(value);
   }
 
   private seededOffset(id: string, salt: number) {
