@@ -139,6 +139,20 @@ function materialFrom(kind: string, palette: Palette, seed: number, options: Par
  * multi-octave noise and contain color, tangent-space normal and roughness data.
  * Materials are created per owner while immutable texture maps are cached.
  */
+function enrichConiferGreen(hex: number, hueStrength = 0.16) {
+  const color = new THREE.Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  // Preserve each species' character while nudging dull blue/grey foliage
+  // toward a healthier evergreen hue and lifting its midtone.
+  const greenHue = 0.335;
+  let hueDelta = greenHue - hsl.h;
+  if (hueDelta > 0.5) hueDelta -= 1;
+  if (hueDelta < -0.5) hueDelta += 1;
+  color.offsetHSL(hueDelta * hueStrength, 0.075, 0.055);
+  return color;
+}
+
 export class TreeMaterialFactory {
   static createBarkMaterial(color = 0x654b38) {
     return materialFrom('bark', { base: color, light: 0x9c7957, dark: 0x302116 }, 101, { roughness: 0.96 });
@@ -147,7 +161,8 @@ export class TreeMaterialFactory {
     return materialFrom('wood', { base: color, light: 0x98704a, dark: 0x33251a }, 207, { roughness: 0.94 });
   }
   static createNeedleMaterial(palette: [number, number, number] = [0x17472c, 0x245f38, 0x347747]) {
-    return materialFrom('needle', { base: palette[1], light: palette[2], dark: palette[0] }, 313, {
+    const greener = palette.map((hex) => enrichConiferGreen(hex).getHex()) as [number, number, number];
+    return materialFrom('needle', { base: greener[1], light: greener[2], dark: greener[0] }, 313, {
       roughness: 0.78, side: THREE.DoubleSide, vertexColors: false,
     });
   }
