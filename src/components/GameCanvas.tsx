@@ -26,6 +26,7 @@ import { GardenPlantingSystem } from '../game/GardenPlantingSystem';
 import { GardenSoilEcologySystem } from '../game/GardenSoilEcologySystem';
 import { GardenPollinationSystem } from '../game/GardenPollinationSystem';
 import { GardenPhotoMode } from '../game/GardenPhotoMode';
+import { GardenSoundscapeSystem } from '../audio/GardenSoundscapeSystem';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -36,9 +37,11 @@ interface GameCanvasProps {
   cameraPreset: CameraPreset;
   plantSpecies: GardenPlantSpecies;
   photoRequest: number;
+  ambienceEnabled: boolean;
+  muted: boolean;
 }
 
-export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset, plantSpecies, photoRequest }) => {
+export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset, plantSpecies, photoRequest, ambienceEnabled, muted }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldScene | null>(null);
   const treeSimRef = useRef<TreeSimulation | null>(null);
@@ -64,6 +67,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const soilEcologyRef = useRef<GardenSoilEcologySystem | null>(null);
   const pollinationRef = useRef<GardenPollinationSystem | null>(null);
   const photoModeRef = useRef<GardenPhotoMode | null>(null);
+  const soundscapeRef = useRef<GardenSoundscapeSystem | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const onGardenActionRef = useRef(onGardenAction);
@@ -97,6 +101,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       microclimateRef.current?.animate(delta);
       microclimateRef.current?.setWind(world.getWindStrength());
       cameraDirectorRef.current?.update(delta);
+      soundscapeRef.current?.animate(delta);
       plantingRef.current?.animate(delta, world.getWindStrength());
       soilEcologyRef.current?.animate(delta);
       pollinationRef.current?.setWind(world.getWindStrength());
@@ -108,6 +113,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     worldRef.current = world;
     const cameraDirector = new GardenCameraDirector(world.camera, world.controls, world.isSoftwareGl);
     const photoMode = new GardenPhotoMode(world.renderer, world.scene, world.camera);
+    const soundscape = new GardenSoundscapeSystem({ masterVolume: lowPower ? 0.22 : 0.32, lowPower });
+    soundscapeRef.current = soundscape;
+    soundscape.setEnvironment(saveData.weather, saveData.timeOfDay, world.getWindStrength());
     photoModeRef.current = photoMode;
     cameraDirectorRef.current = cameraDirector;
     cameraDirector.setTreeHeight(saveData.tree.height);
@@ -311,6 +319,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       groundWildlife.dispose();
       cameraDirector.dispose();
       photoMode.dispose();
+      soundscape.dispose();
       planting.dispose();
       pollination.dispose();
       soilEcology.dispose();
@@ -347,6 +356,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       plantingRef.current = null;
       pollinationRef.current = null;
       photoModeRef.current = null;
+      soundscapeRef.current = null;
       soilEcologyRef.current = null;
       world.stopLoop();
       worldRef.current = null;
@@ -356,6 +366,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   useEffect(() => {
     if (photoRequest > 0) photoModeRef.current?.capture();
   }, [photoRequest]);
+
+  useEffect(() => {
+    if (ambienceEnabled) soundscapeRef.current?.start();
+    else soundscapeRef.current?.stop();
+  }, [ambienceEnabled]);
+
+  useEffect(() => {
+    soundscapeRef.current?.setMuted(muted);
+  }, [muted]);
 
   useEffect(() => {
     cameraDirectorRef.current?.setPreset(cameraPreset);
@@ -373,6 +392,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     forestFloorRef.current?.setTime(saveData.timeOfDay);
     microclimateRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
     pollinationRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    soundscapeRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay, worldRef.current?.getWindStrength() ?? 0.2);
     groundWildlifeRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
     phenologyRef.current?.setWeather(saveData.weather);
     trunkRef.current?.setWeather(saveData.weather);
