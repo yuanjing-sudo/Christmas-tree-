@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2 } from 'lucide-react';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2, ImageDown } from 'lucide-react';
 import { ToolType, GardenPlantSpecies } from '../types';
 import { GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 
@@ -13,6 +13,7 @@ interface ControlDockProps {
   onCycleCamera: () => void;
   plantSpecies: GardenPlantSpecies;
   onSelectPlantSpecies: (species: GardenPlantSpecies) => void;
+  onCapturePhoto: () => void;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -25,6 +26,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onCycleCamera,
   plantSpecies,
   onSelectPlantSpecies,
+  onCapturePhoto,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -143,6 +145,16 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         >
           <Camera className="w-5 h-5 text-sky-300" />
           <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Views</span>
+        </button>
+
+        <button
+          onClick={onCapturePhoto}
+          aria-label="Save a garden screenshot"
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Save Photo"
+        >
+          <ImageDown className="w-5 h-5 text-emerald-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Photo</span>
         </button>
       </div>
     </div>
