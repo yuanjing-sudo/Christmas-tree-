@@ -4,7 +4,7 @@ import { WorldScene } from '../game/WorldScene';
 import { TreeSimulation } from '../game/TreeSimulation';
 import { WildlifeSimulation } from '../game/WildlifeSimulation';
 import { DecorationSimulation } from '../game/DecorationSimulation';
-import { GameSaveData, ToolType, WeatherType } from '../types';
+import { GameSaveData, ToolType, WeatherType, GardenPlantSpecies } from '../types';
 import { soundManager } from '../audio/SoundManager';
 import { TreeCareEngine } from '../game/TreeCareEngine';
 import { TreeCareEffects } from '../game/TreeCareEffects';
@@ -32,9 +32,10 @@ interface GameCanvasProps {
   onInspect: () => void;
   onGardenAction: (kind: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe') => void;
   cameraPreset: CameraPreset;
+  plantSpecies: GardenPlantSpecies;
 }
 
-export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset }) => {
+export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset, plantSpecies }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldScene | null>(null);
   const treeSimRef = useRef<TreeSimulation | null>(null);
@@ -193,7 +194,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
         const plantPosition = groundPoint.clone();
         onUpdateSaveRef.current((prev) => {
           const index = prev.gardenPlants?.length ?? 0;
-          const species = GARDEN_PLANT_CATALOG[index % GARDEN_PLANT_CATALOG.length].id;
+          const species = plantSpecies;
           const placement = {
             id: 'garden-plant-' + Date.now(),
             species,
