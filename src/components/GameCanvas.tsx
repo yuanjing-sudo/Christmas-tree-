@@ -50,7 +50,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSim.updateTree(saveData.tree);
     const careEffects = new TreeCareEffects(world.scene);
     careEffectsRef.current = careEffects;
-    const gardenEffects = new GardenAnimationDirector(world.scene);
+    const gardenEffects = new GardenAnimationDirector(world.scene, world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches);
     gardenEffectsRef.current = gardenEffects;
     gardenEffects.setEnvironment(saveData.weather, saveData.timeOfDay);
 
