@@ -13,7 +13,6 @@ type Palette = {
 };
 
 const textureCache = new Map<string, TextureSet>();
-const materialCache = new Map<string, THREE.MeshStandardMaterial>();
 const SIZE = 128;
 const clamp = (v: number, lo = 0, hi = 255) => Math.max(lo, Math.min(hi, v));
 const fract = (v: number) => v - Math.floor(v);
@@ -124,8 +123,6 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
 
 function materialFrom(kind: string, palette: Palette, seed: number, options: Partial<THREE.MeshStandardMaterialParameters> = {}) {
   const key = `${kind}:${palette.base}:${palette.light}:${palette.dark}:${seed}`;
-  const existing = materialCache.get(key);
-  if (existing) return existing;
   const maps = buildSet(kind, palette, seed);
   const material = new THREE.MeshStandardMaterial({
     map: maps.color,
@@ -136,7 +133,6 @@ function materialFrom(kind: string, palette: Palette, seed: number, options: Par
     ...options,
   });
   material.name = `procedural-${kind}-pbr`;
-  materialCache.set(key, material);
   return material;
 }
 
