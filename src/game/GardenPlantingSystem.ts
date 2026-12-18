@@ -1,14 +1,5 @@
 import * as THREE from 'three';
-
-export type GardenPlantSpecies = 'snowdrop' | 'winter-heather' | 'blue-aster' | 'fern' | 'mushroom' | 'juniper' | 'holly' | 'lavender';
-
-export interface GardenPlantPlacement {
-  id: string;
-  species: GardenPlantSpecies;
-  position: { x: number; y: number; z: number };
-  scale: number;
-  rotation: number;
-}
+import { GardenPlantPlacement, GardenPlantSpecies } from '../types';
 
 interface PlantActor {
   group: THREE.Group;
