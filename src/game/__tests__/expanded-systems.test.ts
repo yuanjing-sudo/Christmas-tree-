@@ -1,0 +1,111 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../GardenPlantingSystem';
+import { GardenCameraDirector } from '../GardenCameraDirector';
+import { GardenSoundscapeSystem } from '../../audio/GardenSoundscapeSystem';
+import { GardenQuestDirector } from '../GardenQuestDirector';
+import { GardenWeatherForecast } from '../GardenWeatherForecast';
+import { GardenEcosystemAnalytics } from '../GardenEcosystemAnalytics';
+import { TreeData, WildlifeData } from '../../types';
+
+const tree: TreeData = {
+  stage: 'mature_tree',
+  stageIndex: 30,
+  age: 20,
+  health: 90,
+  moisture: 72,
+  nutrients: { nitrogen: 80, phosphorus: 76, potassium: 82 },
+  pests: 2,
+  growthProgress: 100,
+  branchesCount: 90,
+  height: 8,
+  speciesId: 'nordmann-fir',
+};
+
+const wildlife: WildlifeData = {
+  birdsCount: 4,
+  squirrelsCount: 2,
+  nestsCount: 2,
+  squirrelHomesCount: 1,
+  ecosystemHealth: 91,
+};
+
+describe('expanded garden interactions', () => {
+  it('constructs all catalogue plants and releases their resources', () => {
+    const scene = new THREE.Scene();
+    const planting = new GardenPlantingSystem(scene, true);
+    const placements = GARDEN_PLANT_CATALOG.map((plant, index) => ({
+      id: `catalog-${plant.id}`,
+      species: plant.id,
+      position: { x: Math.cos(index) * 2.4, y: 0.42, z: Math.sin(index) * 2.4 },
+      scale: 0.9 + (index % 3) * 0.1,
+      rotation: index * 0.2,
+    }));
+    planting.setPlants(placements);
+    planting.setMoisture(0.7);
+    planting.animate(0.016, 0.45);
+    assert.equal(scene.children.length, 1);
+    assert.equal(placements.length, 16);
+    planting.dispose();
+    assert.equal(scene.children.length, 0);
+  });
+
+  it('moves the camera smoothly between named views', () => {
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.set(0, 5, 10);
+    const controls = {
+      target: new THREE.Vector3(0, 2, 0),
+      update: () => undefined,
+    } as unknown as import('three/examples/jsm/controls/OrbitControls.js').OrbitControls;
+    const director = new GardenCameraDirector(camera, controls, true);
+    director.setTreeHeight(7.5);
+    director.setPreset('canopy');
+    for (let i = 0; i < 20; i++) director.update(0.08);
+    assert.ok(camera.position.y > 3);
+    assert.equal(director.preset, 'canopy');
+    assert.equal(director.cycle(), 'forest-floor');
+    director.focusAt(new THREE.Vector3(0, 0.5, 0), 3);
+    for (let i = 0; i < 20; i++) director.update(0.08);
+    assert.ok(controls.target.distanceTo(new THREE.Vector3(0, 0.5, 0)) < 0.01);
+    director.dispose();
+  });
+
+  it('keeps optional ambience safe when no browser audio context exists', () => {
+    const soundscape = new GardenSoundscapeSystem({ masterVolume: 0.25, lowPower: true });
+    soundscape.setEnvironment('windy', 18, 0.8);
+    soundscape.setMuted(true);
+    soundscape.animate(0.016);
+    assert.equal(soundscape.start(), false);
+    soundscape.stop();
+    soundscape.dispose();
+  });
+
+  it('caps forecast length and produces valid time labels', () => {
+    const forecast = GardenWeatherForecast.getGardenWeatherForecast('sunny', 22.5, 8, 20);
+    assert.equal(forecast.length, 6);
+    forecast.forEach((entry) => {
+      assert.match(entry.label, /^\d{2}:00$/);
+      assert.ok(entry.hour >= 0 && entry.hour < 24);
+    });
+  });
+
+  it('keeps ecosystem factor weights normalized', () => {
+    const report = GardenEcosystemAnalytics.inspect(tree, wildlife, [], 'sunny');
+    const totalWeight = report.factors.reduce((sum, factor) => sum + factor.weight, 0);
+    assert.ok(Math.abs(totalWeight - 1) < 0.001);
+    assert.ok(report.biodiversityScore >= 0 && report.biodiversityScore <= 100);
+    assert.ok(['flourishing', 'healthy', 'developing', 'fragile'].includes(report.habitatGrade));
+  });
+
+  it('resets daily objectives without resetting welcome or mastery goals', () => {
+    const director = new GardenQuestDirector();
+    director.recordAction('water', 3);
+    director.recordAction('decorate', 1);
+    director.resetDailyObjectives();
+    const objectives = director.getAllObjectives();
+    assert.equal(objectives.find((item) => item.id === 'daily-water-3')?.progress, 0);
+    assert.equal(objectives.find((item) => item.id === 'welcome-water')?.completed, true);
+    assert.equal(objectives.find((item) => item.id === 'welcome-decorate')?.completed, true);
+  });
+});
