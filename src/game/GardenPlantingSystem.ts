@@ -235,6 +235,14 @@ export class GardenPlantingSystem {
     placements.forEach((placement) => this.actors.push(this.build(placement)));
   }
 
+  getPlantCount() {
+    return this.actors.length;
+  }
+
+  getSpeciesCount() {
+    return new Set(this.actors.map((actor) => actor.species)).size;
+  }
+
   setMoisture(value: number) {
     this.moisture = clamp(value, 0, 1);
   }
