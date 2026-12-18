@@ -1,4 +1,5 @@
 import { GrowthStage, TreeData, WeatherType } from '../types';
+import { getTreeSpeciesProfile } from './TreeSpeciesCatalog';
 
 export const GROWTH_STAGES = [
   'A Seed of Promise', 'The First Crack', 'Root Awakening', 'A Green Whisper',
