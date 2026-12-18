@@ -3,7 +3,7 @@ import { MAX_GROWTH_STAGE, getGrowthStageName } from './TreeCareEngine';
 
 export type GardenObjectiveKind =
   | 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'grow'
-  | 'wildlife' | 'weather' | 'mature' | 'collect' | 'observe';
+  | 'wildlife' | 'weather' | 'mature' | 'collect' | 'observe' | 'plant';
 
 export interface GardenObjective {
   id: string;
@@ -65,6 +65,7 @@ const OBJECTIVE_TEMPLATES: Omit<GardenObjective, 'progress' | 'completed'>[] = [
   { id: 'welcome-observe', title: 'Meet Your Tree', description: 'Inspect the tree and learn its current condition.', kind: 'observe', target: 1, xpReward: 15, tier: 'welcome', stageRequired: 0, icon: 'eye' },
   { id: 'welcome-feed', title: 'Healthy Foundations', description: 'Restore the nutrients in the soil.', kind: 'feed', target: 1, xpReward: 25, tier: 'welcome', stageRequired: 1, icon: 'sprout' },
   { id: 'welcome-decorate', title: 'A Little Celebration', description: 'Place your first decoration by hand.', kind: 'decorate', target: 1, xpReward: 25, tier: 'welcome', stageRequired: 3, icon: 'gift' },
+  { id: 'welcome-plant', title: 'A Garden Takes Root', description: 'Plant your first flower or shrub by hand.', kind: 'plant', target: 1, xpReward: 20, tier: 'welcome', stageRequired: 0, icon: 'flower-2' },
   { id: 'daily-water-3', title: 'Morning Dew', description: 'Water the tree three times.', kind: 'water', target: 3, xpReward: 35, tier: 'daily', stageRequired: 0, icon: 'droplet' },
   { id: 'daily-feed-2', title: 'Nourish the Roots', description: 'Apply fertilizer twice.', kind: 'feed', target: 2, xpReward: 40, tier: 'daily', stageRequired: 4, icon: 'sprout' },
   { id: 'daily-prune-2', title: 'A Neat Silhouette', description: 'Prune two branches to keep the crown balanced.', kind: 'prune', target: 2, xpReward: 35, tier: 'daily', stageRequired: 7, icon: 'scissors' },
