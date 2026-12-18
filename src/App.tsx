@@ -14,6 +14,7 @@ import { GardenQuestDirector, GardenObjective, GardenProgressSnapshot, GardenObj
 import { GardenQuestPanel } from './components/GardenQuestPanel';
 import { CameraPreset } from './game/GardenCameraDirector';
 import { GardenPlantSpecies } from './types';
+import { getGardenWeatherForecast } from './game/GardenWeatherForecast';
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('title');
@@ -168,6 +169,7 @@ export default function App() {
             onToggleMute={handleToggleMute}
             onEnterXR={handleEnterXR}
             xrStatus={xrStatus}
+            forecast={getGardenWeatherForecast(saveData.weather, saveData.timeOfDay, saveData.tree.age)}
           />
 
           <ControlDock
