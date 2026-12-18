@@ -187,7 +187,28 @@ function seeded(value: number): number {
   return x - Math.floor(x);
 }
 function foliageColor(value: number, palette: [number, number, number] = [0x17472c, 0x245f38, 0x347747]): number {
-  if (value > 0.84) return palette[2];
-  if (value > 0.48) return palette[1];
-  return palette[0];
+  // Blend continuously through the species palette rather than using only
+  // three flat colour bands. This produces many distinct greens in each bough.
+  const color = new THREE.Color();
+  if (value < 0.58) {
+    color.setHex(palette[0]).lerp(new THREE.Color(palette[1]), value / 0.58);
+  } else {
+    color.setHex(palette[1]).lerp(new THREE.Color(palette[2]), (value - 0.58) / 0.42);
+  }
+
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  const greenHue = 0.335;
+  let hueDelta = greenHue - hsl.h;
+  if (hueDelta > 0.5) hueDelta -= 1;
+  if (hueDelta < -0.5) hueDelta += 1;
+
+  // Richer emerald midtones, fresh lighter tips and occasional deep shaded
+  // needles. Small hue shifts keep clusters from looking uniformly painted.
+  const hueVariation = (seeded(value * 918.7 + palette[0]) - 0.5) * 0.025;
+  const saturationLift = 0.045 + seeded(value * 417.3 + palette[1]) * 0.055;
+  const lightVariation = (seeded(value * 1291.1 + palette[2]) - 0.5) * 0.12;
+  const freshGrowthLift = value > 0.86 ? 0.035 : 0;
+  color.offsetHSL(hueDelta * 0.13 + hueVariation, saturationLift, 0.045 + lightVariation + freshGrowthLift);
+  return color.getHex();
 }
