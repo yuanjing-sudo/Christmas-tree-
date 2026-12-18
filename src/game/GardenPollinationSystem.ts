@@ -119,7 +119,7 @@ export class GardenPollinationSystem {
     this.pollinators.forEach((pollinator, index) => {
       if (this.targets.length) this.chooseTarget(pollinator, index);
     });
-    this.root.visible = this.targets.length > 0;
+    this.root.visible = this.targets.length > 0 && this.hour > 6 && this.hour < 19 && this.weather !== 'snow' && this.weather !== 'frost';
   }
 
   setEnvironment(weather: WeatherType, hour: number, wind = this.wind) {
