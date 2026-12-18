@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { GameState, GameSaveData, ToolType } from './types';
 import { StorageService, DEFAULT_SAVE } from './services/StorageService';
 import { soundManager } from './audio/SoundManager';
@@ -10,6 +10,8 @@ import { GameCanvas } from './components/GameCanvas';
 import { TreePanel } from './components/TreePanel';
 import { WildlifePanel } from './components/WildlifePanel';
 import { InventoryModal } from './components/InventoryModal';
+import { GardenQuestDirector, GardenObjective, GardenProgressSnapshot, GardenObjectiveKind } from './game/GardenQuestDirector';
+import { GardenQuestPanel } from './components/GardenQuestPanel';
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('title');
@@ -18,15 +20,28 @@ export default function App() {
   const [activeTool, setActiveTool] = useState<ToolType>('water');
   const [muted, setMuted] = useState(false);
   const [xrStatus, setXrStatus] = useState<'idle' | 'starting' | 'ready' | 'error'>('idle');
+  const questDirectorRef = useRef(new GardenQuestDirector());
+  const [questObjectives, setQuestObjectives] = useState<GardenObjective[]>(() => questDirectorRef.current.getObjectives(0));
+  const [questSnapshot, setQuestSnapshot] = useState<GardenProgressSnapshot>(() => questDirectorRef.current.snapshot(0, 'snow', 14, DEFAULT_SAVE.tree));
 
   // Active modals
-  const [activeModal, setActiveModal] = useState<'none' | 'tree' | 'wildlife' | 'inventory'>('none');
+  const [activeModal, setActiveModal] = useState<'none' | 'tree' | 'wildlife' | 'inventory' | 'quests'>('none');
 
   useEffect(() => {
     let active = true;
     StorageService.loadGame().then((data) => {
       if (active) {
         setSaveData(data);
+        questDirectorRef.current = new GardenQuestDirector({
+          progress: data.questProgress,
+          claimed: data.questClaimed,
+          unlockedMilestones: data.questMilestones,
+          previousStage: data.tree.stageIndex ?? 0,
+          previousWeather: data.weather,
+          lastObservedXp: data.xp,
+        });
+        setQuestObjectives(questDirectorRef.current.getObjectives(data.tree.stageIndex ?? 0));
+        setQuestSnapshot(questDirectorRef.current.snapshot(data.xp, data.weather, data.timeOfDay, data.tree));
         setSaveReady(true);
       }
     }).catch((error) => {
@@ -61,6 +76,43 @@ export default function App() {
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [saveData, saveReady]);
+
+  const handleGardenAction = (kind: GardenObjectiveKind) => {
+    const reward = questDirectorRef.current.recordAction(kind, 1);
+    const state = questDirectorRef.current.serialize();
+    const nextXp = saveData.xp + reward;
+    const stage = saveData.tree.stageIndex ?? 0;
+    setSaveData((prev) => ({
+      ...prev,
+      xp: prev.xp + reward,
+      questProgress: state.progress,
+      questClaimed: state.claimed,
+      questMilestones: prev.questMilestones ?? [],
+    }));
+    setQuestObjectives(questDirectorRef.current.getObjectives(stage));
+    setQuestSnapshot(questDirectorRef.current.snapshot(nextXp, saveData.weather, saveData.timeOfDay, saveData.tree));
+  };
+
+  useEffect(() => {
+    const director = questDirectorRef.current;
+    let reward = director.syncTree(saveData.tree);
+    reward += director.syncWeather(saveData.weather);
+    reward += director.syncExperience(saveData.xp);
+    const state = director.serialize();
+    const milestones = director.getMilestones(
+      Math.max(1, Math.floor(Math.sqrt(Math.max(0, saveData.xp) / 40)) + 1),
+      saveData.tree.stageIndex ?? 0,
+    ).filter((item) => item.unlocked).map((item) => item.id);
+    setSaveData((prev) => ({
+      ...prev,
+      xp: prev.xp + reward,
+      questProgress: state.progress,
+      questClaimed: state.claimed,
+      questMilestones: milestones,
+    }));
+    setQuestObjectives(director.getObjectives(saveData.tree.stageIndex ?? 0));
+    setQuestSnapshot(director.snapshot(saveData.xp + reward, saveData.weather, saveData.timeOfDay, saveData.tree));
+  }, [saveData.tree.stageIndex, saveData.weather, saveData.xp]);
 
   const handleEnterXR = async () => {
     if (xrStatus === 'starting' || xrStatus === 'ready') return;
@@ -98,6 +150,7 @@ export default function App() {
             activeTool={activeTool}
             onUpdateSave={(updater) => setSaveData(updater)}
             onInspect={() => setActiveModal('tree')}
+            onGardenAction={handleGardenAction}
           />
 
           <HUD
@@ -117,6 +170,7 @@ export default function App() {
             onOpenInventory={() => setActiveModal('inventory')}
             onOpenTreePanel={() => setActiveModal('tree')}
             onOpenWildlifePanel={() => setActiveModal('wildlife')}
+            onOpenQuests={() => setActiveModal('quests')}
           />
         </>
       )}
@@ -127,6 +181,10 @@ export default function App() {
 
       {activeModal === 'wildlife' && (
         <WildlifePanel wildlife={saveData.wildlife} onClose={() => setActiveModal('none')} />
+      )}
+
+      {activeModal === 'quests' && (
+        <GardenQuestPanel objectives={questObjectives} progress={questSnapshot} onClose={() => setActiveModal('none')} />
       )}
 
       {activeModal === 'inventory' && (
