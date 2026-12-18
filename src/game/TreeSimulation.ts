@@ -14,14 +14,14 @@ export class TreeSimulation {
   private sparkleParticles!: THREE.Points;
   private elapsed = 0;
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, lowPower = false) {
     this.scene = scene;
     this.group = new THREE.Group();
     this.treeMeshGroup = new THREE.Group();
     this.modelRoot = new THREE.Group();
     this.treeMeshGroup.add(this.modelRoot);
     this.group.add(this.treeMeshGroup);
-    this.microDetail = new TreeMicroDetailSystem(this.treeMeshGroup, { lowPower: false, detailMultiplier: 0.8 });
+    this.microDetail = new TreeMicroDetailSystem(this.treeMeshGroup, { lowPower, detailMultiplier: lowPower ? 0.45 : 0.8 });
     this.scene.add(this.group);
 
     this.setupSparkleParticles();
