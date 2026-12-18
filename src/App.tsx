@@ -176,7 +176,7 @@ export default function App() {
       )}
 
       {activeModal === 'tree' && (
-        <TreePanel tree={saveData.tree} xp={saveData.xp} onClose={() => setActiveModal('none')} />
+        <TreePanel tree={saveData.tree} xp={saveData.xp} weather={saveData.weather} onClose={() => setActiveModal('none')} />
       )}
 
       {activeModal === 'wildlife' && (
