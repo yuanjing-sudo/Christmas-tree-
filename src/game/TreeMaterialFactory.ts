@@ -40,8 +40,7 @@ function fbm(x: number, y: number, seed: number) {
   return sum / norm;
 }
 function makeDataTexture(data: Uint8Array, channels = 4) {
-  const format = channels === 3 ? THREE.RGBFormat : THREE.RGBAFormat;
-  const texture = new THREE.DataTexture(data, SIZE, SIZE, format, THREE.UnsignedByteType);
+  const texture = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -150,7 +149,7 @@ export class TreeMaterialFactory {
   }
   static createNeedleMaterial(palette: [number, number, number] = [0x17472c, 0x245f38, 0x347747]) {
     return materialFrom('needle', { base: palette[1], light: palette[2], dark: palette[0] }, 313, {
-      roughness: 0.78, side: THREE.DoubleSide, vertexColors: true,
+      roughness: 0.78, side: THREE.DoubleSide, vertexColors: false,
     });
   }
   static createSnowMaterial() {
