@@ -125,6 +125,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     const planting = new GardenPlantingSystem(world.scene, lowPower);
     plantingRef.current = planting;
     planting.setPlants(saveData.gardenPlants ?? []);
+    planting.setMoisture(saveData.tree.moisture / 100);
     const forestFloor = new ForestFloorSimulation(world.scene, { lowPower, density: lowPower ? 0.58 : 1 });
     forestFloorRef.current = forestFloor;
     forestFloor.setWeather(saveData.weather);
@@ -392,6 +393,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
   useEffect(() => {
     plantingRef.current?.setPlants(saveData.gardenPlants ?? []);
+    plantingRef.current?.setMoisture(saveData.tree.moisture / 100);
     pollinationRef.current?.setPlants(saveData.gardenPlants ?? []);
   }, [saveData.gardenPlants]);
 
