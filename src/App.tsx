@@ -1,0 +1,92 @@
+import { useState, useEffect } from 'react';
+import { GameState, GameSaveData, ToolType } from './types';
+import { StorageService, DEFAULT_SAVE } from './services/StorageService';
+import { soundManager } from './audio/SoundManager';
+import { TitleScreen } from './components/TitleScreen';
+import { HUD } from './components/HUD';
+import { ControlDock } from './components/ControlDock';
+import { GameCanvas } from './components/GameCanvas';
+import { TreePanel } from './components/TreePanel';
+import { WildlifePanel } from './components/WildlifePanel';
+import { InventoryModal } from './components/InventoryModal';
+
+export default function App() {
+  const [gameState, setGameState] = useState<GameState>('title');
+  const [saveData, setSaveData] = useState<GameSaveData>(DEFAULT_SAVE);
+  const [activeTool, setActiveTool] = useState<ToolType>('water');
+  const [muted, setMuted] = useState(false);
+
+  // Active modals
+  const [activeModal, setActiveModal] = useState<'none' | 'tree' | 'wildlife' | 'inventory'>('none');
+
+  useEffect(() => {
+    StorageService.loadGame().then((data) => {
+      setSaveData(data);
+    });
+  }, []);
+
+  // Auto-save periodically
+  useEffect(() => {
+    const timer = setInterval(() => {
+      StorageService.saveGame(saveData);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [saveData]);
+
+  const handleToggleMute = () => {
+    const newMuted = !muted;
+    setMuted(newMuted);
+    soundManager.setMuted(newMuted);
+  };
+
+  return (
+    <main className="relative w-screen h-screen overflow-hidden bg-slate-950 font-sans select-none">
+      {gameState === 'title' && (
+        <TitleScreen
+          onStart={() => setGameState('playing')}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+        />
+      )}
+
+      {gameState === 'playing' && (
+        <>
+          <GameCanvas
+            saveData={saveData}
+            activeTool={activeTool}
+            onUpdateSave={(updater) => setSaveData(updater)}
+          />
+
+          <HUD
+            tree={saveData.tree}
+            timeOfDay={saveData.timeOfDay}
+            weather={saveData.weather}
+            xp={saveData.xp}
+            muted={muted}
+            onToggleMute={handleToggleMute}
+          />
+
+          <ControlDock
+            activeTool={activeTool}
+            onSelectTool={(tool) => setActiveTool(tool)}
+            onOpenInventory={() => setActiveModal('inventory')}
+            onOpenTreePanel={() => setActiveModal('tree')}
+            onOpenWildlifePanel={() => setActiveModal('wildlife')}
+          />
+        </>
+      )}
+
+      {activeModal === 'tree' && (
+        <TreePanel tree={saveData.tree} xp={saveData.xp} onClose={() => setActiveModal('none')} />
+      )}
+
+      {activeModal === 'wildlife' && (
+        <WildlifePanel wildlife={saveData.wildlife} onClose={() => setActiveModal('none')} />
+      )}
+
+      {activeModal === 'inventory' && (
+        <InventoryModal inventory={saveData.inventory} onClose={() => setActiveModal('none')} />
+      )}
+    </main>
+  );
+}

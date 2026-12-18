@@ -1,0 +1,77 @@
+import React from 'react';
+import { Sparkles, Sun, CloudSnow, Wind, Droplets, Shield, Volume2, VolumeX, Award } from 'lucide-react';
+import { TreeData, WeatherType } from '../types';
+
+interface HUDProps {
+  tree: TreeData;
+  timeOfDay: number;
+  weather: WeatherType;
+  xp: number;
+  muted: boolean;
+  onToggleMute: () => void;
+}
+
+export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, onToggleMute }) => {
+  const formatTime = (time: number) => {
+    const hours = Math.floor(time);
+    const mins = Math.floor((time - hours) * 60);
+    const hStr = hours.toString().padStart(2, '0');
+    const mStr = mins.toString().padStart(2, '0');
+    return `${hStr}:${mStr}`;
+  };
+
+  return (
+    <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between gap-4 px-6 py-4 pointer-events-none">
+      {/* Zone 1: Wordmark */}
+      <div className="flex items-center gap-3 pointer-events-auto bg-slate-900/80 backdrop-blur-md px-4 py-2 rounded-xl border border-slate-800 shadow-lg">
+        <Sparkles className="w-5 h-5 text-emerald-400" />
+        <span className="font-bold tracking-tight text-white text-sm md:text-base">
+          Evergreen
+        </span>
+        <span className="text-xs text-slate-400 border-l border-slate-700 pl-3 hidden sm:inline">
+          Stage: <span className="text-emerald-400 capitalize">{tree.stage.replace('_', ' ')}</span>
+        </span>
+      </div>
+
+      {/* Zone 2: Status Badges (Health, Moisture, Time, Weather) */}
+      <div className="hidden lg:flex items-center gap-4 pointer-events-auto bg-slate-900/80 backdrop-blur-md px-5 py-2 rounded-xl border border-slate-800 shadow-lg text-xs font-medium text-slate-300">
+        <div className="flex items-center gap-1.5" title="Tree Health">
+          <Shield className="w-4 h-4 text-emerald-400" />
+          <span>{Math.round(tree.health)}% Health</span>
+        </div>
+        <span className="text-slate-600">·</span>
+        <div className="flex items-center gap-1.5" title="Soil Moisture">
+          <Droplets className="w-4 h-4 text-blue-400" />
+          <span>{Math.round(tree.moisture)}% Moisture</span>
+        </div>
+        <span className="text-slate-600">·</span>
+        <div className="flex items-center gap-1.5" title="Weather">
+          {weather === 'snow' && <CloudSnow className="w-4 h-4 text-sky-300" />}
+          {weather === 'sunny' && <Sun className="w-4 h-4 text-amber-300" />}
+          {weather === 'windy' && <Wind className="w-4 h-4 text-teal-300" />}
+          <span className="capitalize">{weather}</span>
+        </div>
+        <span className="text-slate-600">·</span>
+        <div className="flex items-center gap-1.5" title="Time of Day">
+          <span>{formatTime(timeOfDay)}</span>
+        </div>
+        <span className="text-slate-600">·</span>
+        <div className="flex items-center gap-1.5 text-amber-400" title="Experience Points">
+          <Award className="w-4 h-4" />
+          <span>{xp} XP</span>
+        </div>
+      </div>
+
+      {/* Zone 3: Audio toggle */}
+      <div className="flex items-center gap-2 pointer-events-auto">
+        <button
+          onClick={onToggleMute}
+          className="p-2.5 bg-slate-900/80 backdrop-blur-md hover:bg-slate-800 text-slate-300 rounded-xl border border-slate-800 shadow-lg transition-colors cursor-pointer"
+          title={muted ? 'Unmute Audio' : 'Mute Audio'}
+        >
+          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+        </button>
+      </div>
+    </header>
+  );
+};

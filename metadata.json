@@ -1,0 +1,6 @@
+{
+  "name": "EVERGREEN: A Little Christmas World",
+  "description": "An interactive 3D voxel Christmas tree growing simulator and winter ecosystem game built with Three.js.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

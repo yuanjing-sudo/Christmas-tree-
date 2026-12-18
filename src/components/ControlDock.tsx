@@ -1,0 +1,99 @@
+import React, { useState } from 'react';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown } from 'lucide-react';
+import { ToolType } from '../types';
+
+interface ControlDockProps {
+  activeTool: ToolType;
+  onSelectTool: (tool: ToolType) => void;
+  onOpenInventory: () => void;
+  onOpenTreePanel: () => void;
+  onOpenWildlifePanel: () => void;
+}
+
+export const ControlDock: React.FC<ControlDockProps> = ({
+  activeTool,
+  onSelectTool,
+  onOpenInventory,
+  onOpenTreePanel,
+  onOpenWildlifePanel,
+}) => {
+  const [collapsed, setCollapsed] = useState(false);
+
+  const tools: { id: ToolType; name: string; icon: React.ReactNode }[] = [
+    { id: 'inspect', name: 'Inspect', icon: <Trees className="w-5 h-5" /> },
+    { id: 'water', name: 'Water', icon: <Droplets className="w-5 h-5" /> },
+    { id: 'fertilizer', name: 'Fertilize', icon: <Sparkles className="w-5 h-5" /> },
+    { id: 'prune', name: 'Prune', icon: <Scissors className="w-5 h-5" /> },
+    { id: 'pest', name: 'Pest Care', icon: <Shield className="w-5 h-5" /> },
+    { id: 'ornament', name: 'Ornaments', icon: <Gift className="w-5 h-5" /> },
+    { id: 'light', name: 'Fairy Lights', icon: <Sun className="w-5 h-5" /> },
+  ];
+
+  return (
+    <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">
+      {/* Collapse Toggle */}
+      <button
+        onClick={() => setCollapsed(!collapsed)}
+        className="pointer-events-auto mb-2 px-3 py-1 bg-slate-900/80 hover:bg-slate-800 text-slate-300 rounded-t-lg border-t border-x border-slate-800 text-xs font-medium flex items-center gap-1.5 shadow-lg transition-colors cursor-pointer"
+      >
+        <span>{collapsed ? 'Show Controls' : 'Hide Controls'}</span>
+        {collapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+      </button>
+
+      {/* Dock Body */}
+      <div
+        className={`pointer-events-auto transition-all duration-300 ease-in-out bg-slate-900/85 backdrop-blur-xl p-3 rounded-2xl border border-slate-800 shadow-2xl flex items-center gap-2 md:gap-3 flex-wrap justify-center ${
+          collapsed ? 'opacity-0 translate-y-10 pointer-events-none h-0 p-0 overflow-hidden' : 'opacity-100 translate-y-0'
+        }`}
+      >
+        {tools.map((tool) => {
+          const isActive = activeTool === tool.id;
+          return (
+            <button
+              key={tool.id}
+              onClick={() => onSelectTool(tool.id)}
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/50 scale-105'
+                  : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'
+              }`}
+              title={tool.name}
+            >
+              {tool.icon}
+              <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">{tool.name}</span>
+            </button>
+          );
+        })}
+
+        <div className="w-px h-8 bg-slate-700 mx-1"></div>
+
+        <button
+          onClick={onOpenInventory}
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Inventory"
+        >
+          <Package className="w-5 h-5 text-amber-400" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Inventory</span>
+        </button>
+
+        <button
+          onClick={onOpenTreePanel}
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Tree Status"
+        >
+          <Trees className="w-5 h-5 text-emerald-400" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Tree Specs</span>
+        </button>
+
+        <button
+          onClick={onOpenWildlifePanel}
+          className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
+          title="Ecosystem"
+        >
+          <Sparkles className="w-5 h-5 text-sky-400" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Ecosystem</span>
+        </button>
+      </div>
+    </div>
+  );
+};
