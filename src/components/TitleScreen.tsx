@@ -29,18 +29,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, muted, onTogg
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 pt-2 text-xs text-slate-400 border-t border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs text-slate-400 border-t border-slate-800">
           <div className="space-y-1">
             <div className="font-semibold text-slate-200">31 Growth Stages</div>
             <div>Seed to Evergreen Masterpiece</div>
           </div>
           <div className="space-y-1">
             <div className="font-semibold text-slate-200">Ecosystem</div>
-            <div>Birds & Squirrels</div>
+            <div>Birds, squirrels & nests</div>
           </div>
           <div className="space-y-1">
             <div className="font-semibold text-slate-200">Decorations</div>
-            <div>Baubles & Fairy Lights</div>
+            <div>Animated ornaments & lights</div>
+          </div>
+          <div className="space-y-1">
+            <div className="font-semibold text-slate-200">Living World</div>
+            <div>24+ ambient animations</div>
           </div>
         </div>
 
