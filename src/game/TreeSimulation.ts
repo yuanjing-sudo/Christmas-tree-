@@ -4,6 +4,7 @@ import { ProceduralTreeBuilder } from './ProceduralTreeBuilder';
 import { TreeMicroDetailSystem } from './TreeMicroDetailSystem';
 import { TreeSnowAccumulationSystem } from './TreeSnowAccumulationSystem';
 import { WeatherType } from '../types';
+import { TreeHealthVisualSystem } from './TreeHealthVisualSystem';
 
 export class TreeSimulation {
   public group: THREE.Group;
@@ -14,6 +15,7 @@ export class TreeSimulation {
   private modelRoot: THREE.Group;
   private microDetail: TreeMicroDetailSystem;
   private snowSystem: TreeSnowAccumulationSystem;
+  private healthVisuals: TreeHealthVisualSystem;
   private sparkleParticles!: THREE.Points;
   private elapsed = 0;
 
@@ -26,6 +28,7 @@ export class TreeSimulation {
     this.group.add(this.treeMeshGroup);
     this.microDetail = new TreeMicroDetailSystem(this.treeMeshGroup, { lowPower, detailMultiplier: lowPower ? 0.45 : 0.8 });
     this.snowSystem = new TreeSnowAccumulationSystem(this.treeMeshGroup, { lowPower, clumpDensity: lowPower ? 0.55 : 0.85 });
+    this.healthVisuals = new TreeHealthVisualSystem(this.treeMeshGroup, { lowPower });
     this.scene.add(this.group);
 
     this.setupSparkleParticles();
@@ -63,6 +66,7 @@ export class TreeSimulation {
       this.rebuildTreeModel(treeData);
     }
     this.sparkleParticles.visible = treeData.stage === 'mature_tree';
+    this.healthVisuals.update(treeData);
 
 
   }
@@ -76,6 +80,7 @@ export class TreeSimulation {
     this.microDetail.animate(delta);
     this.snowSystem.setWind(windStrength);
     this.snowSystem.animate(delta);
+    this.healthVisuals.animate(delta);
     if (this.sparkleParticles.visible) this.sparkleParticles.rotation.y += delta * 0.08;
   }
 
