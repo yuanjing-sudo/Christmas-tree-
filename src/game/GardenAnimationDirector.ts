@@ -97,8 +97,8 @@ export class GardenAnimationDirector {
 
   private buildButterflies() {
     const bodyMat = this.remember(mat(0x30263d));
-    const wingMats = [this.remember(mat(0xf6a7c8)), this.remember(mat(0xffd27a)), this.remember(mat(0x8dc9f2))];
-    const spotMat = this.remember(mat(0xfff0d9));
+    const wingMats = [0xf6a7c8, 0xffd27a, 0x8dc9f2].map((color) => this.remember(new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.02, side: THREE.DoubleSide })));
+    const spotMat = this.remember(new THREE.MeshBasicMaterial({ color: 0xfff0d9, side: THREE.DoubleSide }));
     for (let i = 0; i < this.count(3); i++) {
       const g = new THREE.Group();
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.13, 3, 6), bodyMat);
@@ -125,7 +125,7 @@ export class GardenAnimationDirector {
         antenna.position.set(side * 0.025, 0.12, 0.12); antenna.rotation.z = side * -0.3; g.add(antenna);
       }
       g.position.copy(this.randomAround(3.4, 1.0, 4.8));
-      g.userData.perchIndex = i % 7; g.userData.perched = false;
+      g.userData.perchIndex = i % 7; g.userData.perched = false; g.userData.flightPhase = Math.random() * Math.PI * 2;
       this.butterflies.push(this.add(g, i * 2.1, 0.8 + Math.random() * 0.5));
     }
   }
@@ -413,6 +413,8 @@ export class GardenAnimationDirector {
         g.userData.perched = false;
       }
       g.rotation.y = Math.atan2(Math.cos(t * 0.48 + i * 2), Math.cos(t * 0.55 + i * 2));
+      g.rotation.z = g.userData.perched ? 0 : Math.sin(t * 0.9 + i) * 0.16;
+      g.position.y += Math.sin(t * 5 + (g.userData.flightPhase as number)) * delta * (g.userData.perched ? 0.008 : 0.045);
       g.children.forEach((wing) => {
         if (wing.userData.side) {
           const flap = g.userData.perched ? 0.08 : 0.72;
