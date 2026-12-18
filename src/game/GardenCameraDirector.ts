@@ -50,7 +50,9 @@ export class GardenCameraDirector {
   }
 
   setTreeHeight(height: number) {
-    this.treeHeight = clamp(height || 0.5, 0.2, 9);
+    const nextHeight = clamp(height || 0.5, 0.2, 9);
+    if (Math.abs(nextHeight - this.treeHeight) < 0.18) return;
+    this.treeHeight = nextHeight;
     if (this.currentPreset !== 'overview') this.setPreset(this.currentPreset, true);
   }
 
