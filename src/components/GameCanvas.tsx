@@ -105,6 +105,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
     const decoSim = new DecorationSimulation(world.scene, treeSim.getDecorationAnchor());
     decoSimRef.current = decoSim;
+    decoSim.setTreeShape(saveData.tree);
     decoSim.updateOrnaments(saveData.ornaments);
     decoSim.updateLights(saveData.lightsEnabled, saveData.lightPattern);
 
@@ -250,6 +251,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   useEffect(() => {
     treeSimRef.current?.updateTree(saveData.tree);
     treeSimRef.current?.setWeather(saveData.weather);
+    decoSimRef.current?.setTreeShape(saveData.tree);
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
     worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
   }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
