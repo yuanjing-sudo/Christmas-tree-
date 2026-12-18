@@ -132,8 +132,9 @@ describe('garden quest progression', () => {
   it('tracks weather changes and only awards progress for actual changes', () => {
     const quests = new GardenQuestDirector();
     assert.equal(quests.syncWeather('snow'), 0);
-    assert.equal(quests.syncWeather('sunny'), 45);
     assert.equal(quests.syncWeather('sunny'), 0);
+    assert.equal(quests.syncWeather('windy'), 45);
+    assert.equal(quests.syncWeather('windy'), 0);
   });
 
   it('returns an active event only when weather, time and stage match', () => {
