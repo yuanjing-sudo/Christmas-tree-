@@ -259,20 +259,37 @@ export class GardenAnimationDirector {
   }
 
   private buildLantern() {
-    const g = new THREE.Group(), gold = this.remember(mat(0xd9a84f, 0x7a4b12)), glass = this.remember(new THREE.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.55 }));
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.38, 8), glass); g.add(body);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.06, 8), gold); top.position.y = 0.22; g.add(top);
-    const base = top.clone(); base.position.y = -0.22; g.add(base);
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12), gold); loop.position.y = 0.34; g.add(loop);
-    // This is a garden post lantern, not a free-floating canopy ornament.
-    const postMat = this.remember(mat(0x4a3829));
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.95, 7), postMat);
-    post.position.set(-0.28, -0.48, 0); g.add(post);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 6), postMat);
-    arm.rotation.z = Math.PI / 2; arm.position.set(-0.14, -0.12, 0); g.add(arm);
-    g.position.set(3.8, 1.35, 1.5); g.scale.setScalar(0.82); this.lantern = this.add(g, 0, 0.8);
-  }
+    const postGroup = new THREE.Group();
+    const lamp = new THREE.Group();
+    const gold = this.remember(mat(0xd9a84f, 0x7a4b12));
+    const glass = this.remember(new THREE.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.55 }));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.38, 8), glass);
+    lamp.add(body);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.06, 8), gold);
+    top.position.y = 0.22;
+    lamp.add(top);
+    const base = top.clone();
+    base.position.y = -0.22;
+    lamp.add(base);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12), gold);
+    loop.position.y = 0.34;
+    lamp.add(loop);
 
+    // The post and hook are stationary; only the lantern body gently sways.
+    const postMat = this.remember(mat(0x4a3829));
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 1.22, 7), postMat);
+    post.position.set(-0.28, 0.61, 0);
+    postGroup.add(post);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 6), postMat);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(-0.14, 1.18, 0);
+    postGroup.add(arm);
+    lamp.position.set(0, 1.34, 0);
+    postGroup.add(lamp);
+    postGroup.position.set(3.8, 0.38, 1.5);
+    this.lantern = lamp;
+    this.add(postGroup, 0, 0.8);
+  }
   private buildGifts() {
     const colors = [0xb83242, 0x2f8c68, 0xd3a53b];
     for (let i = 0; i < this.count(3); i++) {
