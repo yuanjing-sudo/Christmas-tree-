@@ -18,6 +18,7 @@ export class GardenSurfaceDetailSystem {
   public readonly root=new THREE.Group();
   private readonly scene:THREE.Scene;
   private readonly lowPower:boolean;
+  private readonly radius:number;
   private readonly random:()=>number;
   private readonly records:InstanceRecord[]=[];
   private readonly meshes:THREE.InstancedMesh[]=[];
@@ -40,6 +41,7 @@ export class GardenSurfaceDetailSystem {
 
   constructor(scene:THREE.Scene,options:GardenSurfaceOptions={}) {
     this.scene=scene; this.lowPower=options.lowPower??false;
+    this.radius=options.radius??3.2;
     this.random=rng(options.seed??73491);
     this.root.name='garden-forest-floor-detail';
     this.scene.add(this.root);
@@ -81,7 +83,8 @@ export class GardenSurfaceDetailSystem {
   }
   private groundPoint(minRadius:number,maxRadius:number) {
     const angle=this.random()*TAU;
-    const radius=minRadius+Math.sqrt(this.random())*(maxRadius-minRadius);
+    const scale=this.radius/3.2;
+    const radius=(minRadius+Math.sqrt(this.random())*(maxRadius-minRadius))*scale;
     return new THREE.Vector3(Math.cos(angle)*radius,0.37,Math.sin(angle)*radius);
   }
   private populateMoss(count:number) {
