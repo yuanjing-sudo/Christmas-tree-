@@ -16,6 +16,7 @@ import { CameraPreset } from './game/GardenCameraDirector';
 import { GardenPlantSpecies } from './types';
 import { getGardenWeatherForecast } from './game/GardenWeatherForecast';
 import { createCareHistoryEntry } from './game/TreeCareHistory';
+import { GardenAchievementDirector, GardenAchievement } from './game/GardenAchievementDirector';
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('title');
@@ -29,6 +30,8 @@ export default function App() {
   const [ambienceEnabled, setAmbienceEnabled] = useState(false);
   const [xrStatus, setXrStatus] = useState<'idle' | 'starting' | 'ready' | 'error'>('idle');
   const questDirectorRef = useRef(new GardenQuestDirector());
+  const achievementDirectorRef = useRef(new GardenAchievementDirector());
+  const [gardenAchievements, setGardenAchievements] = useState<GardenAchievement[]>([]);
   const [questObjectives, setQuestObjectives] = useState<GardenObjective[]>(() => questDirectorRef.current.getObjectives(0));
   const [questSnapshot, setQuestSnapshot] = useState<GardenProgressSnapshot>(() => questDirectorRef.current.snapshot(0, 'snow', 14, DEFAULT_SAVE.tree));
 
@@ -40,6 +43,9 @@ export default function App() {
     StorageService.loadGame().then((data) => {
       if (active) {
         setSaveData(data);
+        achievementDirectorRef.current = new GardenAchievementDirector(data.achievementIds ?? []);
+        const achievementResult = achievementDirectorRef.current.evaluate(data.tree, data.wildlife, data.gardenPlants ?? [], data.careHistory ?? [], data.xp);
+        setGardenAchievements(achievementResult.achievements);
         questDirectorRef.current = new GardenQuestDirector({
           progress: data.questProgress,
           claimed: data.questClaimed,
@@ -48,6 +54,7 @@ export default function App() {
           previousWeather: data.weather,
           lastObservedXp: data.xp,
         });
+        setSaveData((prev) => ({ ...prev, xp: prev.xp + achievementResult.newlyUnlocked.reduce((sum, item) => sum + item.rewardXp, 0), achievementIds: achievementResult.unlockedIds }));
         setQuestObjectives(questDirectorRef.current.getObjectives(data.tree.stageIndex ?? 0));
         setQuestSnapshot(questDirectorRef.current.snapshot(data.xp, data.weather, data.timeOfDay, data.tree));
         setSaveReady(true);
@@ -101,6 +108,21 @@ export default function App() {
     setQuestObjectives(questDirectorRef.current.getObjectives(stage));
     setQuestSnapshot(questDirectorRef.current.snapshot(nextXp, saveData.weather, saveData.timeOfDay, saveData.tree));
   };
+
+  useEffect(() => {
+    const evaluation = achievementDirectorRef.current.evaluate(
+      saveData.tree,
+      saveData.wildlife,
+      saveData.gardenPlants ?? [],
+      saveData.careHistory ?? [],
+      saveData.xp,
+    );
+    const achievementReward = evaluation.newlyUnlocked.reduce((sum, item) => sum + item.rewardXp, 0);
+    setGardenAchievements(evaluation.achievements);
+    if (achievementReward > 0 || evaluation.unlockedIds.length !== (saveData.achievementIds ?? []).length) {
+      setSaveData((prev) => ({ ...prev, xp: prev.xp + achievementReward, achievementIds: evaluation.unlockedIds }));
+    }
+  }, [saveData.tree.stageIndex, saveData.wildlife, saveData.gardenPlants, saveData.careHistory, saveData.xp]);
 
   useEffect(() => {
     const director = questDirectorRef.current;
@@ -208,7 +230,7 @@ export default function App() {
       )}
 
       {activeModal === 'quests' && (
-        <GardenQuestPanel objectives={questObjectives} progress={questSnapshot} onClose={() => setActiveModal('none')} />
+        <GardenQuestPanel objectives={questObjectives} progress={questSnapshot} achievements={gardenAchievements} onClose={() => setActiveModal('none')} />
       )}
 
       {activeModal === 'inventory' && (
