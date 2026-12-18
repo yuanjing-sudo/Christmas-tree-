@@ -5,6 +5,7 @@ import { TreeCareDiagnostics } from '../TreeCareDiagnostics';
 import { GardenQuestDirector } from '../GardenQuestDirector';
 import { TREE_SPECIES, getTreeSpeciesProfile } from '../TreeSpeciesCatalog';
 import { getGrowthNarrative, getAllGrowthNarratives } from '../TreeGrowthNarrative';
+import { getGardenWeatherForecast } from '../GardenWeatherForecast';
 import { TreeData } from '../../types';
 
 function makeTree(overrides: Partial<TreeData> = {}): TreeData {
@@ -142,5 +143,24 @@ describe('garden quest progression', () => {
     const tree = makeTree({ stageIndex: 10 });
     assert.equal(quests.currentEvent('frost', 7, tree)?.id, 'crystal-morning');
     assert.equal(quests.currentEvent('windy', 12, tree), null);
+  });
+});
+
+
+describe('garden weather outlook', () => {
+  it('returns a bounded forecast with actionable care notes', () => {
+    const forecast = getGardenWeatherForecast('snow', 14, 2.4, 4);
+    assert.equal(forecast.length, 4);
+    forecast.forEach((entry) => {
+      assert.ok(['snow', 'sunny', 'windy', 'frost'].includes(entry.weather));
+      assert.ok(entry.description.length > 8);
+      assert.ok(entry.careHint.length > 8);
+    });
+  });
+
+  it('remains stable for repeated reads within the same hour', () => {
+    const first = getGardenWeatherForecast('sunny', 10.2, 2.4);
+    const second = getGardenWeatherForecast('sunny', 10.8, 2.4);
+    assert.deepEqual(first.map((entry) => entry.weather), second.map((entry) => entry.weather));
   });
 });
