@@ -15,6 +15,7 @@ import { GardenQuestPanel } from './components/GardenQuestPanel';
 import { CameraPreset } from './game/GardenCameraDirector';
 import { GardenPlantSpecies } from './types';
 import { getGardenWeatherForecast } from './game/GardenWeatherForecast';
+import { createCareHistoryEntry } from './game/TreeCareHistory';
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState>('title');
@@ -94,6 +95,7 @@ export default function App() {
       questProgress: state.progress,
       questClaimed: state.claimed,
       questMilestones: prev.questMilestones ?? [],
+      careHistory: [...(prev.careHistory ?? []), createCareHistoryEntry(kind, prev.tree)].slice(-80),
     }));
     setQuestObjectives(questDirectorRef.current.getObjectives(stage));
     setQuestSnapshot(questDirectorRef.current.snapshot(nextXp, saveData.weather, saveData.timeOfDay, saveData.tree));
@@ -193,7 +195,7 @@ export default function App() {
       )}
 
       {activeModal === 'tree' && (
-        <TreePanel tree={saveData.tree} xp={saveData.xp} weather={saveData.weather} onSelectSpecies={(speciesId) => setSaveData((prev) => ({ ...prev, tree: { ...prev.tree, speciesId } }))} onClose={() => setActiveModal('none')} />
+        <TreePanel tree={saveData.tree} xp={saveData.xp} weather={saveData.weather} careHistory={saveData.careHistory ?? []} onSelectSpecies={(speciesId) => setSaveData((prev) => ({ ...prev, tree: { ...prev.tree, speciesId } }))} onClose={() => setActiveModal('none')} />
       )}
 
       {activeModal === 'wildlife' && (
