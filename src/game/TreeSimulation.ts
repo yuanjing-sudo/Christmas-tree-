@@ -11,6 +11,7 @@ export class TreeSimulation {
   private scene: THREE.Scene;
   private currentStage: GrowthStage = 'seed';
   private currentStageIndex = -1;
+  private currentSpeciesId = 'nordmann-fir';
   private treeMeshGroup: THREE.Group;
   private modelRoot: THREE.Group;
   private microDetail: TreeMicroDetailSystem;
@@ -60,9 +61,11 @@ export class TreeSimulation {
 
   public updateTree(treeData: TreeData) {
     const stageIndex = treeData.stageIndex ?? -1;
-    if (this.currentStage !== treeData.stage || this.currentStageIndex !== stageIndex || this.treeMeshGroup.children.length === 0) {
+    const speciesId = treeData.speciesId ?? 'nordmann-fir';
+    if (this.currentStage !== treeData.stage || this.currentStageIndex !== stageIndex || this.currentSpeciesId !== speciesId || this.treeMeshGroup.children.length === 0) {
       this.currentStage = treeData.stage;
       this.currentStageIndex = stageIndex;
+      this.currentSpeciesId = speciesId;
       this.rebuildTreeModel(treeData);
     }
     this.sparkleParticles.visible = treeData.stage === 'mature_tree';
