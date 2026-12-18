@@ -31,8 +31,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({ onStart, muted, onTogg
 
         <div className="grid grid-cols-3 gap-4 pt-2 text-xs text-slate-400 border-t border-slate-800">
           <div className="space-y-1">
-            <div className="font-semibold text-slate-200">5 Growth Stages</div>
-            <div>Seed to Mature Tree</div>
+            <div className="font-semibold text-slate-200">31 Growth Stages</div>
+            <div>Seed to Evergreen Masterpiece</div>
           </div>
           <div className="space-y-1">
             <div className="font-semibold text-slate-200">Ecosystem</div>
