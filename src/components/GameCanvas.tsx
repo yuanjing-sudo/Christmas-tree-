@@ -37,7 +37,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
     const container = containerRef.current;
     const world = new WorldScene(container, (delta) => {
-      decoSimRef.current?.animateLights();
+      decoSimRef.current?.animate();
       wildlifeSimRef.current?.update(delta, wildlifeDataRef.current);
       treeSimRef.current?.animate(delta, world.getWindStrength());
       careEffectsRef.current?.animate(delta);
