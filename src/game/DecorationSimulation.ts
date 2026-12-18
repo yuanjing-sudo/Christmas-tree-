@@ -5,6 +5,7 @@ export class DecorationSimulation {
   private decorationGroup = new THREE.Group();
   private lightsGroup = new THREE.Group();
   private lightBulbs: THREE.Mesh[] = [];
+  private ornamentGroups: THREE.Group[] = [];
   private readonly anchor: THREE.Object3D;
 
   constructor(scene: THREE.Scene, treeAnchor?: THREE.Object3D) {
@@ -13,12 +14,14 @@ export class DecorationSimulation {
 
   updateOrnaments(ornaments: OrnamentPlacement[]) {
     this.clear(this.decorationGroup);
+    this.ornamentGroups = [];
     ornaments.forEach((orn) => {
       const group = this.makeOrnament(orn.type);
       group.position.set(orn.position.x, orn.position.y, orn.position.z);
       group.rotation.y = Math.atan2(orn.position.x, orn.position.z);
       group.userData.branchId = orn.branchId; group.userData.ornamentId = orn.id;
       this.decorationGroup.add(group);
+      this.ornamentGroups.push(group);
     });
   }
 
@@ -54,10 +57,26 @@ export class DecorationSimulation {
     this.lightsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 180, 0.012, 5, false), new THREE.MeshStandardMaterial({ color: 0x25352c, roughness: 0.85 })));
   }
 
-  animateLights() { const time = performance.now() * 0.003; this.lightBulbs.forEach((bulb, i) => { (bulb.material as THREE.MeshBasicMaterial).opacity = 0.35 + (Math.sin(time + i * 0.58) * 0.5 + 0.5) * 0.65; }); }
+  animate() {
+    const time = performance.now() * 0.001;
+    this.lightBulbs.forEach((bulb, i) => {
+      (bulb.material as THREE.MeshBasicMaterial).opacity = 0.35 + (Math.sin(time * 3 + i * 0.58) * 0.5 + 0.5) * 0.65;
+    });
+    this.ornamentGroups.forEach((ornament, i) => {
+      ornament.rotation.z = Math.sin(time * 1.25 + i * 1.7) * 0.055;
+      ornament.rotation.x = Math.cos(time * 0.9 + i) * 0.035;
+      if (ornament.userData.branchId && ornament.children.length) {
+        const isTopper = ornament.userData.ornamentId && ornament.children.some((child) => child.geometry instanceof THREE.OctahedronGeometry);
+        if (isTopper) {
+          const pulse = 1 + Math.sin(time * 2.6) * 0.07;
+          ornament.scale.setScalar(pulse);
+        }
+      }
+    });
+  }
 
   private clear(group: THREE.Group) {
     while (group.children.length) { const child = group.children[0]; child.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); }); group.remove(child); }
   }
-  dispose() { this.clear(this.decorationGroup); this.clear(this.lightsGroup); this.decorationGroup.removeFromParent(); this.lightsGroup.removeFromParent(); }
+  dispose() { this.ornamentGroups = []; this.clear(this.decorationGroup); this.clear(this.lightsGroup); this.decorationGroup.removeFromParent(); this.lightsGroup.removeFromParent(); }
 }
