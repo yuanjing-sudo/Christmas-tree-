@@ -88,6 +88,7 @@ let xrInitPromise: Promise<unknown> | null = null;
 export function startXRExperience(save: GameSaveData): Promise<unknown> {
   if (xrInitPromise) return xrInitPromise;
   const options = new xb.Options(); options.enableVR(); options.targetFrameRate = 72;
-  xb.add(new EvergreenXRScene(save)); xrInitPromise = xb.init(options);
+  xb.add(new EvergreenXRScene(save));
+  xrInitPromise = xb.init(options).catch((error) => { xrInitPromise = null; throw error; });
   return xrInitPromise;
 }
