@@ -40,6 +40,7 @@ export class GardenPlantingSystem {
   private readonly actors: PlantActor[] = [];
   private readonly lowPower: boolean;
   private elapsed = 0;
+  private moisture = 0.55;
   private disposed = false;
 
   constructor(scene: THREE.Scene, lowPower = false) {
@@ -188,13 +189,18 @@ export class GardenPlantingSystem {
     placements.forEach((placement) => this.actors.push(this.build(placement)));
   }
 
+  setMoisture(value: number) {
+    this.moisture = clamp(value, 0, 1);
+  }
+
   animate(delta: number, wind = 0.2) {
     if (this.disposed) return;
     const dt = Math.min(0.05, Math.max(0, delta));
     this.elapsed += dt;
     this.actors.forEach((actor) => {
       const sway = Math.sin(this.elapsed * 1.15 + actor.phase) * actor.sway * (0.2 + wind);
-      actor.group.rotation.z = sway;
+      const drynessDroop = (1 - this.moisture) * (actor.species === 'snowdrop' || actor.species === 'lavender' ? 0.12 : 0.06);
+      actor.group.rotation.z = sway + drynessDroop;
       actor.group.rotation.x = Math.cos(this.elapsed * 0.8 + actor.phase) * sway * 0.4;
       if (actor.species === 'holly' || actor.species === 'juniper') {
         const pulse = 1 + Math.sin(this.elapsed * 0.6 + actor.phase) * 0.008;
