@@ -1,6 +1,16 @@
 export type GameState = 'title' | 'playing' | 'paused' | 'victory';
 
-export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'present' | 'light';
+export type ToolType = 'inspect' | 'water' | 'fertilizer' | 'prune' | 'pest' | 'ornament' | 'present' | 'light' | 'plant';
+
+export type GardenPlantSpecies = 'snowdrop' | 'winter-heather' | 'blue-aster' | 'fern' | 'mushroom' | 'juniper' | 'holly' | 'lavender';
+
+export interface GardenPlantPlacement {
+  id: string;
+  species: GardenPlantSpecies;
+  position: { x: number; y: number; z: number };
+  scale: number;
+  rotation: number;
+}
 
 export type GrowthStage = 'seed' | 'germination' | 'seedling' | 'young_tree' | 'mature_tree';
 
@@ -66,4 +76,6 @@ export interface GameSaveData {
   questProgress?: Record<string, number>;
   questClaimed?: string[];
   questMilestones?: string[];
+  /** Player-planted decorative flora; kept separate from ambient procedural plants. */
+  gardenPlants?: GardenPlantPlacement[];
 }
