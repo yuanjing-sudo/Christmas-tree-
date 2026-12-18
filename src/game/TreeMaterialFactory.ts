@@ -164,4 +164,13 @@ export class TreeMaterialFactory {
   static createSoilMaterial() {
     return materialFrom('soil', { base: 0x59402b, light: 0x8b6845, dark: 0x251b13 }, 631, { roughness: 1 });
   }
+  static createMossMaterial() {
+    return materialFrom('needle', { base: 0x315b35, light: 0x6f9a53, dark: 0x193b27 }, 739, { roughness: 1 });
+  }
+  static createStoneMaterial() {
+    return materialFrom('wood', { base: 0x777b7c, light: 0xa6aaa7, dark: 0x3c4549 }, 821, { roughness: 0.94 });
+  }
+  static createLeafMaterial() {
+    return materialFrom('needle', { base: 0x6d5638, light: 0x9c7949, dark: 0x3e3224 }, 947, { roughness: 0.91, side: THREE.DoubleSide });
+  }
 }
