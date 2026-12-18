@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GrowthStage, TreeData } from '../types';
 import { ProceduralTreeBuilder } from './ProceduralTreeBuilder';
+import { TreeMicroDetailSystem } from './TreeMicroDetailSystem';
 
 export class TreeSimulation {
   public group: THREE.Group;
@@ -8,6 +9,8 @@ export class TreeSimulation {
   private currentStage: GrowthStage = 'seed';
   private currentStageIndex = -1;
   private treeMeshGroup: THREE.Group;
+  private modelRoot: THREE.Group;
+  private microDetail: TreeMicroDetailSystem;
   private sparkleParticles!: THREE.Points;
   private elapsed = 0;
 
@@ -15,7 +18,10 @@ export class TreeSimulation {
     this.scene = scene;
     this.group = new THREE.Group();
     this.treeMeshGroup = new THREE.Group();
+    this.modelRoot = new THREE.Group();
+    this.treeMeshGroup.add(this.modelRoot);
     this.group.add(this.treeMeshGroup);
+    this.microDetail = new TreeMicroDetailSystem(this.treeMeshGroup, { lowPower: false, detailMultiplier: 0.8 });
     this.scene.add(this.group);
 
     this.setupSparkleParticles();
@@ -62,15 +68,26 @@ export class TreeSimulation {
     const sway = Math.sin(this.elapsed * 0.75) * (0.006 + windStrength * 0.025);
     this.treeMeshGroup.rotation.z = sway;
     this.treeMeshGroup.rotation.x = Math.cos(this.elapsed * 0.55) * (0.003 + windStrength * 0.012);
+    this.microDetail.setWind(windStrength);
+    this.microDetail.animate(delta);
     if (this.sparkleParticles.visible) this.sparkleParticles.rotation.y += delta * 0.08;
   }
 
   public rebuildTreeModel(treeData: TreeData) {
-    while (this.treeMeshGroup.children.length > 0) {
-      this.treeMeshGroup.remove(this.treeMeshGroup.children[0]);
+    while (this.modelRoot.children.length > 0) {
+      const child = this.modelRoot.children[0];
+      this.modelRoot.remove(child);
+      child.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.material) {
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
     }
-
     const builtGroup = ProceduralTreeBuilder.generateTreeGroup(treeData);
-    this.treeMeshGroup.add(builtGroup);
+    this.modelRoot.add(builtGroup);
+    this.microDetail.rebuild(treeData);
   }
 }
