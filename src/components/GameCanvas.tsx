@@ -9,6 +9,13 @@ import { soundManager } from '../audio/SoundManager';
 import { TreeCareEngine } from '../game/TreeCareEngine';
 import { TreeCareEffects } from '../game/TreeCareEffects';
 import { GardenAnimationDirector } from '../game/GardenAnimationDirector';
+import { GardenDetailSystem } from '../game/GardenDetailSystem';
+import { SeasonalAtmosphereSystem } from '../game/SeasonalAtmosphereSystem';
+import { WildlifeDetailSystem } from '../game/WildlifeDetailSystem';
+import { GardenInteractionSystem } from '../game/GardenInteractionSystem';
+import { GardenLightingSystem } from '../game/GardenLightingSystem';
+import { GardenEcologySystem } from '../game/GardenEcologySystem';
+import { SceneQualityController } from '../game/SceneQualityController';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -25,6 +32,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const decoSimRef = useRef<DecorationSimulation | null>(null);
   const careEffectsRef = useRef<TreeCareEffects | null>(null);
   const gardenEffectsRef = useRef<GardenAnimationDirector | null>(null);
+  const gardenDetailRef = useRef<GardenDetailSystem | null>(null);
+  const atmosphereRef = useRef<SeasonalAtmosphereSystem | null>(null);
+  const wildlifeDetailRef = useRef<WildlifeDetailSystem | null>(null);
+  const interactionRef = useRef<GardenInteractionSystem | null>(null);
+  const lightingRef = useRef<GardenLightingSystem | null>(null);
+  const ecologyRef = useRef<GardenEcologySystem | null>(null);
+  const qualityRef = useRef<SceneQualityController | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -42,17 +56,49 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       treeSimRef.current?.animate(delta, world.getWindStrength());
       careEffectsRef.current?.animate(delta);
       gardenEffectsRef.current?.animate(delta);
+      gardenDetailRef.current?.animate(delta);
+      atmosphereRef.current?.animate(delta);
+      wildlifeDetailRef.current?.animate(delta);
+      interactionRef.current?.animate(delta);
+      lightingRef.current?.animate(delta);
+      ecologyRef.current?.animate(delta);
+      qualityRef.current?.update(delta);
+      gardenDetailRef.current?.setWind(world.getWindStrength());
+      atmosphereRef.current?.setWindStrength(world.getWindStrength());
+      wildlifeDetailRef.current?.setWind(world.getWindStrength());
     });
     worldRef.current = world;
 
-    const treeSim = new TreeSimulation(world.scene);
+    const lowPower = world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches;
+    const quality = new SceneQualityController(world.renderer, { lowPower });
+    qualityRef.current = quality;
+    const treeSim = new TreeSimulation(world.scene, lowPower);
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
+    treeSim.setWeather(saveData.weather);
     const careEffects = new TreeCareEffects(world.scene);
     careEffectsRef.current = careEffects;
     const gardenEffects = new GardenAnimationDirector(world.scene, world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches);
     gardenEffectsRef.current = gardenEffects;
     gardenEffects.setEnvironment(saveData.weather, saveData.timeOfDay);
+    const gardenDetails = new GardenDetailSystem(world.scene, { lowPower, density: lowPower ? 0.62 : 1 });
+    gardenDetailRef.current = gardenDetails;
+    gardenDetails.setWeather(saveData.weather);
+    gardenDetails.setMoisture(saveData.tree.moisture / 100);
+    const atmosphere = new SeasonalAtmosphereSystem(world.scene, { lowPower, particleScale: lowPower ? 0.55 : 1 });
+    atmosphereRef.current = atmosphere;
+    atmosphere.setEnvironment(saveData.weather, saveData.timeOfDay);
+    const wildlifeDetails = new WildlifeDetailSystem(world.scene, { lowPower, count: lowPower ? 5 : 10 });
+    wildlifeDetailRef.current = wildlifeDetails;
+    wildlifeDetails.setEnvironment(saveData.weather, saveData.timeOfDay);
+    const interaction = new GardenInteractionSystem(world.scene, { lowPower, maxParticles: lowPower ? 90 : 240 });
+    interactionRef.current = interaction;
+    const lighting = new GardenLightingSystem(world.scene, { lowPower });
+    lightingRef.current = lighting;
+    lighting.setEnvironment(saveData.timeOfDay, saveData.weather);
+    const ecology = new GardenEcologySystem(world.scene, { lowPower, density: lowPower ? 0.65 : 1 });
+    ecologyRef.current = ecology;
+    ecology.setWeather(saveData.weather);
 
     const wildlifeSim = new WildlifeSimulation(world.scene, saveData.wildlife);
     wildlifeSimRef.current = wildlifeSim;
@@ -93,6 +139,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           // A visible stream arcs from the watering spout to the selected tree area,
           // then leaves a dark, damp patch around the roots.
           careEffectsRef.current?.water(new THREE.Vector3(point.x, Math.max(0.55, point.y), point.z));
+          interactionRef.current?.water(point.clone(), 1.15);
           soundManager.playWaterSound();
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -108,6 +155,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
             ];
             const randomType = activeToolRef.current === 'present' ? 'present' : activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * (types.length - 1))];
             gardenEffectsRef.current?.playDecoration(point.clone());
+            interactionRef.current?.placeDecoration(point.clone());
           const newOrnament = {
               id: 'orn_' + Date.now(),
               type: randomType,
@@ -124,6 +172,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           });
         } else if (activeToolRef.current === 'fertilizer') {
           gardenEffectsRef.current?.playFertilize(point.clone());
+          interactionRef.current?.fertilize(point.clone());
+          gardenDetailRef.current?.spawnPollen(point.clone(), 18);
           soundManager.playChime(659.25, 0.3);
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -134,6 +184,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           // Show oversized garden shears closing at the selected branch and
           // scatter small needles/leaves that flutter down to the ground.
           careEffectsRef.current?.shear(point.clone());
+          interactionRef.current?.prune(point.clone());
+          atmosphereRef.current?.spawnLeafBurst(point.clone(), 16);
           soundManager.playSnip();
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -160,8 +212,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       decoSim.dispose();
       careEffects.dispose();
       gardenEffects.dispose();
+      gardenDetails.dispose();
+      atmosphere.dispose();
+      wildlifeDetails.dispose();
+      interaction.dispose();
+      lighting.dispose();
+      ecology.dispose();
+      quality.dispose();
       careEffectsRef.current = null;
       gardenEffectsRef.current = null;
+      gardenDetailRef.current = null;
+      atmosphereRef.current = null;
+      wildlifeDetailRef.current = null;
+      interactionRef.current = null;
+      lightingRef.current = null;
+      ecologyRef.current = null;
+      qualityRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
@@ -169,6 +235,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
   useEffect(() => {
     gardenEffectsRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    gardenDetailRef.current?.setWeather(saveData.weather);
+    atmosphereRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    wildlifeDetailRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    lightingRef.current?.setEnvironment(saveData.timeOfDay, saveData.weather);
+    ecologyRef.current?.setWeather(saveData.weather);
   }, [saveData.weather, saveData.timeOfDay]);
 
   useEffect(() => {
@@ -178,6 +249,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   // Keep each scene subsystem in sync without rebuilding ornaments/lights on every care tick.
   useEffect(() => {
     treeSimRef.current?.updateTree(saveData.tree);
+    treeSimRef.current?.setWeather(saveData.weather);
+    gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
     worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
   }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
 
