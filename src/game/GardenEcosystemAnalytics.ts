@@ -28,8 +28,8 @@ export interface EcosystemReport {
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
-const FLOWERING = new Set(['snowdrop', 'winter-heather', 'blue-aster', 'lavender']);
-const BERRY_BEARING = new Set(['holly', 'juniper']);
+const FLOWERING = new Set(['snowdrop', 'winter-heather', 'blue-aster', 'lavender', 'winter-rose', 'camellia', 'primrose', 'hebe']);
+const BERRY_BEARING = new Set(['holly', 'juniper', 'blueberry', 'snowberry', 'red-berry']);
 
 export class GardenEcosystemAnalytics {
   static inspect(
