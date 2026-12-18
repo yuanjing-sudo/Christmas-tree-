@@ -8,20 +8,23 @@ import { GameSaveData, ToolType, WeatherType } from '../types';
 import { soundManager } from '../audio/SoundManager';
 import { TreeCareEngine } from '../game/TreeCareEngine';
 import { TreeCareEffects } from '../game/TreeCareEffects';
+import { GardenAnimationDirector } from '../game/GardenAnimationDirector';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
   activeTool: ToolType;
   onUpdateSave: (updater: (prev: GameSaveData) => GameSaveData) => void;
+  onInspect: () => void;
 }
 
-export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave }) => {
+export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldScene | null>(null);
   const treeSimRef = useRef<TreeSimulation | null>(null);
   const wildlifeSimRef = useRef<WildlifeSimulation | null>(null);
   const decoSimRef = useRef<DecorationSimulation | null>(null);
   const careEffectsRef = useRef<TreeCareEffects | null>(null);
+  const gardenEffectsRef = useRef<GardenAnimationDirector | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -38,6 +41,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       wildlifeSimRef.current?.update(delta, wildlifeDataRef.current);
       treeSimRef.current?.animate(delta, world.getWindStrength());
       careEffectsRef.current?.animate(delta);
+      gardenEffectsRef.current?.animate(delta);
     });
     worldRef.current = world;
 
@@ -46,6 +50,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSim.updateTree(saveData.tree);
     const careEffects = new TreeCareEffects(world.scene);
     careEffectsRef.current = careEffects;
+    const gardenEffects = new GardenAnimationDirector(world.scene);
+    gardenEffectsRef.current = gardenEffects;
+    gardenEffects.setEnvironment(saveData.weather, saveData.timeOfDay);
 
     const wildlifeSim = new WildlifeSimulation(world.scene, saveData.wildlife);
     wildlifeSimRef.current = wildlifeSim;
@@ -68,10 +75,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       mouse.y = -((event.clientY - rect.top) / container.clientHeight) * 2 + 1;
 
       raycaster.setFromCamera(mouse, world.camera);
-      const intersects = raycaster.intersectObjects(world.scene.children, true);
+      // Ignore decorative particles, distant scenery and UI overlays. Prefer a
+      // real tree hit; allow the soil bed around the trunk as a fallback target.
+      const treeHits = raycaster.intersectObjects([treeSim.group], true);
+      const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.36);
+      const groundPoint = new THREE.Vector3();
+      const hitGround = raycaster.ray.intersectPlane(groundPlane, groundPoint);
+      const point = treeHits[0]?.point ?? (hitGround && groundPoint.x * groundPoint.x + groundPoint.z * groundPoint.z < 5.8 ? groundPoint : null);
 
-      if (intersects.length > 0) {
-        const point = intersects[0].point;
+      if (point) {
+        if (activeToolRef.current === 'inspect') {
+          onInspect();
+          return;
+        }
 
         if (activeToolRef.current === 'water') {
           // A visible stream arcs from the watering spout to the selected tree area,
@@ -91,7 +107,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
               'red_bauble', 'gold_bauble', 'silver_bauble', 'blue_bauble', 'bell', 'candy_cane', 'snowflake', 'present',
             ];
             const randomType = activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * types.length)];
-            const newOrnament = {
+            gardenEffectsRef.current?.playDecoration(point.clone());
+          const newOrnament = {
               id: 'orn_' + Date.now(),
               type: randomType,
               branchId: 'branch_' + Math.floor(point.y) + '_' + Math.round((Math.atan2(point.z, point.x) + Math.PI) / (Math.PI / 4)),
@@ -106,6 +123,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
             };
           });
         } else if (activeToolRef.current === 'fertilizer') {
+          gardenEffectsRef.current?.playFertilize(point.clone());
           soundManager.playChime(659.25, 0.3);
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -123,6 +141,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
             tree: TreeCareEngine.prune(prev.tree),
           }));
         } else if (activeToolRef.current === 'pest') {
+          gardenEffectsRef.current?.playPestTreatment(point.clone());
           soundManager.playChime(520, 0.25);
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -140,11 +159,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       wildlifeSim.dispose();
       decoSim.dispose();
       careEffects.dispose();
+      gardenEffects.dispose();
       careEffectsRef.current = null;
+      gardenEffectsRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    gardenEffectsRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+  }, [saveData.weather, saveData.timeOfDay]);
+
+  useEffect(() => {
+    if (containerRef.current) containerRef.current.style.cursor = activeTool === 'inspect' ? 'help' : 'crosshair';
+  }, [activeTool]);
 
   // Keep each scene subsystem in sync without rebuilding ornaments/lights on every care tick.
   useEffect(() => {
