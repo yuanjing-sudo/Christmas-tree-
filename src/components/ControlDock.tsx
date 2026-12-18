@@ -30,7 +30,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   ];
 
   return (
-    <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">
+    <div className="absolute bottom-2 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none safe-area-bottom">
       {/* Collapse Toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
