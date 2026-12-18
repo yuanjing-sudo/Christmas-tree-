@@ -8,6 +8,8 @@ export type WeatherType = 'snow' | 'sunny' | 'windy' | 'frost';
 
 export interface TreeData {
   stage: GrowthStage;
+  /** Fine-grained visual growth milestone, from 0 (seed) to 30 (evergreen masterpiece). */
+  stageIndex?: number;
   age: number; // in simulated days / minutes
   health: number; // 0 - 100
   moisture: number; // 0 - 100
