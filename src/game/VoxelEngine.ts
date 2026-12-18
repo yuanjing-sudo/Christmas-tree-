@@ -5,6 +5,11 @@ export interface VoxelData {
   y: number;
   z: number;
   color: number;
+  dx?: number;
+  dy?: number;
+  dz?: number;
+  length?: number;
+  width?: number;
 }
 
 export class VoxelEngine {
@@ -34,22 +39,36 @@ export class VoxelEngine {
   }
 
   public static createInstancedNeedleMesh(needles: VoxelData[]): THREE.InstancedMesh {
-    const geometry = new THREE.ConeGeometry(0.035, 0.17, 5, 1);
-    geometry.translate(0, 0.085, 0);
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 });
+    // A slender, tapered needle with a slightly curved silhouette and a soft green surface.
+    const geometry = new THREE.ConeGeometry(0.012, 0.2, 5, 2);
+    const positions = geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const y = positions.getY(i);
+      positions.setX(i, positions.getX(i) + Math.sin(y * 13) * 0.004);
+      positions.setZ(i, positions.getZ(i) + Math.sin(y * 9) * 0.003);
+    }
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.translate(0, 0.1, 0);
+    const material = new THREE.MeshStandardMaterial({
+      roughness: 0.72, metalness: 0.01, vertexColors: false,
+    });
     const mesh = new THREE.InstancedMesh(geometry, material, needles.length);
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
+    const up = new THREE.Vector3(0, 1, 0);
     needles.forEach((needle, index) => {
       const angle = index * 2.399;
+      const direction = new THREE.Vector3(
+        needle.dx ?? Math.cos(angle),
+        needle.dy ?? -0.22 + Math.sin(angle * 1.7) * 0.2,
+        needle.dz ?? Math.sin(angle),
+      ).normalize();
       dummy.position.set(needle.x, needle.y, needle.z);
-      dummy.rotation.set(
-        0.35 + Math.sin(angle * 1.7) * 0.75,
-        angle,
-        Math.cos(angle * 0.8) * 0.85
-      );
-      const scale = 0.72 + ((index * 37) % 11) / 20;
-      dummy.scale.setScalar(scale);
+      dummy.quaternion.setFromUnitVectors(up, direction);
+      const length = needle.length ?? (0.82 + ((index * 37) % 11) / 20);
+      const width = needle.width ?? (0.82 + ((index * 19) % 7) / 18);
+      dummy.scale.set(width, length, width);
       dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
       color.setHex(needle.color);
@@ -61,7 +80,6 @@ export class VoxelEngine {
     mesh.receiveShadow = true;
     return mesh;
   }
-
   public static generatePineNeedleCluster(centerX: number, centerY: number, centerZ: number, count: number, baseColor: number): VoxelData[] {
     const voxels: VoxelData[] = [];
     for (let i = 0; i < count; i++) {
