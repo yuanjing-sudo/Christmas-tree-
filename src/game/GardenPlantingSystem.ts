@@ -7,6 +7,7 @@ interface PlantActor {
   phase: number;
   sway: number;
   baseY: number;
+  baseScale: number;
 }
 
 export const GARDEN_PLANT_CATALOG: { id: GardenPlantSpecies; name: string; description: string; color: number }[] = [
