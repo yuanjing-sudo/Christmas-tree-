@@ -86,7 +86,16 @@ export class WildlifeSimulation {
       s.timer -= dt;
       if (s.timer <= 0) { s.phase = (s.phase + 1) % 3; s.timer = s.phase === 0 ? 5 : s.phase === 1 ? 4 : 2.5; }
       if (s.phase === 0) { s.angle += dt * 0.45; const r = 1.8 + Math.sin(this.elapsed * 0.7 + i) * 0.3; s.group.position.set(Math.cos(s.angle) * r, 0.37, Math.sin(s.angle) * r); }
-      else if (s.phase === 1) { const p = 1 - s.timer / 4; const a = s.angle + p * Math.PI * 1.4; s.group.position.set(Math.cos(a) * (0.48 - p * 0.22), 0.37 + p * 1.55, Math.sin(a) * (0.48 - p * 0.22)); }
+      else if (s.phase === 1) {
+        const p = THREE.MathUtils.clamp(1 - s.timer / 4, 0, 1);
+        const a = s.angle + p * Math.PI * 1.4;
+        // A proper jump arc: launch, rise, then fall back to the ground under gravity.
+        const jumpHeight = Math.sin(Math.PI * p) * 1.55;
+        const radius = 0.48 - p * 0.22;
+        s.group.position.set(Math.cos(a) * radius, 0.37 + jumpHeight, Math.sin(a) * radius);
+        const landingSquash = p > 0.88 ? 1 - Math.sin(((p - 0.88) / 0.12) * Math.PI) * 0.12 : 1;
+        s.group.scale.set(1, landingSquash, 1);
+      }
       else {
         s.group.position.set(1.2 + i * 0.3, 0.37, 1.05);
         if (s.stash.children.length < 12 && Math.floor(this.elapsed * 2) % 3 === 0) {
@@ -94,6 +103,7 @@ export class WildlifeSimulation {
           nut.position.set((Math.random() - 0.5) * 0.28, s.stash.children.length * 0.025, (Math.random() - 0.5) * 0.24); s.stash.add(nut);
         }
       }
+      if (s.phase !== 1) s.group.scale.set(1, 1, 1);
       s.tail.rotation.x = -0.7 + Math.sin(this.elapsed * 4 + i) * 0.18;
     });
     this.root.scale.setScalar(data.ecosystemHealth < 20 ? 0.98 : 1);
