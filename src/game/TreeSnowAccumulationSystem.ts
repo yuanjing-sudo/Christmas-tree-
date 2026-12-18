@@ -70,7 +70,7 @@ export class TreeSnowAccumulationSystem {
           this.deposits.push({
             position:new THREE.Vector3(Math.cos(angle)*d,y+thick*1.25,Math.sin(angle)*d),
             scale:new THREE.Vector3(width,thick,width*(1.7+this.random()*0.8)),
-            angle, exposure:clamp(0.78+along*0.2+this.random()*0.08,0.7,1),
+            angle:Math.PI/2-angle, exposure:clamp(0.78+along*0.2+this.random()*0.08,0.7,1),
             phase:this.random()*TAU, drift:(this.random()-0.5)*0.004,current:0.001,
           });
         }
