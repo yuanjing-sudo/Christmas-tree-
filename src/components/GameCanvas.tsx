@@ -78,7 +78,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
         } else if (activeToolRef.current === 'ornament' || activeToolRef.current === 'light') {
           soundManager.playChime(880, 0.4);
           // Place ornament at clicked branch position
-          onUpdateSave((prev) => {
+          onUpdateSaveRef.current((prev) => {
             const types: ('red_bauble' | 'gold_bauble' | 'silver_bauble' | 'blue_bauble' | 'bell' | 'star_topper')[] = [
               'red_bauble',
               'gold_bauble',
