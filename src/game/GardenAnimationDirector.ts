@@ -44,6 +44,9 @@ export class GardenAnimationDirector {
   private lantern!: THREE.Group;
   private shootingStar!: THREE.Line;
   private spiral: THREE.Mesh[] = [];
+  private actionParticles: { mesh: THREE.Mesh; velocity: THREE.Vector3; age: number; life: number }[] = [];
+  private burstGeometry = new THREE.SphereGeometry(0.045, 6, 5);
+  private burstMaterials = [glow(0xffd36a), glow(0x9cf2bb), glow(0xff9fc6)];
   private shared: THREE.Material[] = [];
   private geometries: THREE.BufferGeometry[] = [];
 
@@ -327,6 +330,21 @@ export class GardenAnimationDirector {
     }
   }
 
+  private burst(target: THREE.Vector3, materialIndex: number, count: number, spread: number) {
+    const material = this.burstMaterials[materialIndex];
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(this.burstGeometry, material);
+      mesh.position.copy(target).add(new THREE.Vector3((Math.random() - 0.5) * spread, Math.random() * 0.45, (Math.random() - 0.5) * spread));
+      const velocity = new THREE.Vector3((Math.random() - 0.5) * 1.7, 0.8 + Math.random() * 1.8, (Math.random() - 0.5) * 1.7);
+      this.scene.add(mesh);
+      this.actionParticles.push({ mesh, velocity, age: 0, life: 0.8 + Math.random() * 0.7 });
+    }
+  }
+
+  public playFertilize(target: THREE.Vector3) { this.burst(target, 0, 24, 0.75); }
+  public playPestTreatment(target: THREE.Vector3) { this.burst(target, 1, 28, 1.1); }
+  public playDecoration(target: THREE.Vector3) { this.burst(target, 2, 14, 0.35); }
+
   public setEnvironment(weather: WeatherType, hour: number) {
     this.weather = weather; this.hour = hour;
     const night = hour < 6 || hour > 19;
@@ -345,6 +363,12 @@ export class GardenAnimationDirector {
   public animate(delta: number) {
     this.elapsed += delta;
     const t = this.elapsed;
+    for (let i = this.actionParticles.length - 1; i >= 0; i--) {
+      const p = this.actionParticles[i]; p.age += delta;
+      p.velocity.y -= delta * 1.7; p.mesh.position.addScaledVector(p.velocity, delta);
+      p.mesh.scale.setScalar(Math.max(0, 1 - p.age / p.life));
+      if (p.age >= p.life) { this.scene.remove(p.mesh); this.actionParticles.splice(i, 1); }
+    }
     this.butterflies.forEach((g, i) => {
       g.position.set(Math.sin(t * 0.7 + i * 2) * 2.5, 2.3 + Math.sin(t * 2.2 + i) * 0.65, Math.cos(t * 0.55 + i * 2) * 2.3);
       g.rotation.y = Math.sin(t + i) * 0.8;
@@ -387,10 +411,12 @@ export class GardenAnimationDirector {
       ...this.snowflakes, ...this.stars, this.shootingStar, ...this.aurora, ...this.clouds,
       ...this.flowers, ...this.grass, ...this.mushrooms, ...this.dew, this.lantern,
       ...this.acorns, ...this.cones, ...this.gifts, ...this.candyCanes, ...this.spiral,
-      ...this.frost, ...this.ripples, ...this.glints, ...this.ribbons,
+      ...this.frost, ...this.ripples, ...this.glints, ...this.ribbons, ...this.actionParticles.map((p) => p.mesh),
     ];
     objects.forEach((o) => this.scene.remove(o));
     this.geometries.forEach((g) => g.dispose());
     this.shared.forEach((m) => m.dispose());
+    this.burstGeometry.dispose();
+    this.burstMaterials.forEach((m) => m.dispose());
   }
 }
