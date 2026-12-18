@@ -40,6 +40,14 @@ export interface GardenEvent {
   wildlifeBonus: number;
 }
 
+export interface GardenQuestSave {
+  progress: Record<string, number>;
+  claimed: string[];
+  previousStage: number;
+  previousWeather: WeatherType;
+  lastObservedXp: number;
+}
+
 export interface GardenProgressSnapshot {
   level: number;
   xpIntoLevel: number;
@@ -96,10 +104,32 @@ export class GardenQuestDirector {
   private lastObservedXp = 0;
   private claimed = new Set<string>();
 
-  constructor(initial?: Partial<GardenProgressSnapshot>) {
+  constructor(initial?: Partial<GardenProgressSnapshot> & Partial<GardenQuestSave>) {
     if (initial?.unlockedMilestones) {
       this.milestones.forEach((milestone) => { milestone.unlocked = initial.unlockedMilestones!.includes(milestone.id); });
     }
+    if (initial?.progress) {
+      this.objectives.forEach((objective) => {
+        objective.progress = clamp(initial.progress?.[objective.id] ?? 0, 0, objective.target);
+        objective.completed = objective.progress >= objective.target;
+      });
+    }
+    (initial?.claimed ?? []).forEach((id) => this.claimed.add(id));
+    this.previousStage = initial?.previousStage ?? 0;
+    this.previousWeather = initial?.previousWeather ?? 'snow';
+    this.lastObservedXp = initial?.lastObservedXp ?? 0;
+  }
+
+  serialize(): GardenQuestSave {
+    const progress: Record<string, number> = {};
+    this.objectives.forEach((objective) => { progress[objective.id] = objective.progress; });
+    return {
+      progress,
+      claimed: Array.from(this.claimed),
+      previousStage: this.previousStage,
+      previousWeather: this.previousWeather,
+      lastObservedXp: this.lastObservedXp,
+    };
   }
 
   recordAction(kind: GardenObjectiveKind, amount = 1): number {
