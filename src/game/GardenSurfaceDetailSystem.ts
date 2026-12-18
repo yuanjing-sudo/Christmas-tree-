@@ -57,7 +57,7 @@ export class GardenSurfaceDetailSystem {
     const stoneGeo=this.keep(new THREE.DodecahedronGeometry(1,0));
     const leafGeo=this.keep(this.makeLeafGeometry());
     const snowGeo=this.keep(new THREE.SphereGeometry(1,7,5));
-    this.mossMesh=this.makeMesh(mossGeo,this.mossMaterial,mossCount,'moss-colonies');
+    this.mossMesh=this.makeMesh(mossGeo,this.mossMaterial,mossCount*4,'moss-colonies');
     this.stoneMesh=this.makeMesh(stoneGeo,this.stoneMaterial,stoneCount,'weathered-pebbles');
     this.litterMesh=this.makeMesh(leafGeo,this.leafMaterial,litterCount,'fallen-needle-litter');
     this.snowMesh=this.makeMesh(snowGeo,this.snowMaterial,snowCount,'ground-snow-pockets');
