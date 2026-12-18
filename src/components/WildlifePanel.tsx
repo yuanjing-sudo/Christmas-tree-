@@ -1,13 +1,18 @@
 import React from 'react';
 import { X, Sparkles, Feather, Squirrel, Home } from 'lucide-react';
-import { WildlifeData } from '../types';
+import { GardenPlantPlacement, TreeData, WeatherType, WildlifeData } from '../types';
+import { GardenEcosystemAnalytics } from '../game/GardenEcosystemAnalytics';
 
 interface WildlifePanelProps {
   wildlife: WildlifeData;
+  tree: TreeData;
+  plants: GardenPlantPlacement[];
+  weather: WeatherType;
   onClose: () => void;
 }
 
-export const WildlifePanel: React.FC<WildlifePanelProps> = ({ wildlife, onClose }) => {
+export const WildlifePanel: React.FC<WildlifePanelProps> = ({ wildlife, tree, plants, weather, onClose }) => {
+  const report = GardenEcosystemAnalytics.inspect(tree, wildlife, plants, weather);
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 select-none">
       <div className="relative max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-white space-y-6">
@@ -33,6 +38,36 @@ export const WildlifePanel: React.FC<WildlifePanelProps> = ({ wildlife, onClose 
             <div className="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
               <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${wildlife.ecosystemHealth}%` }}></div>
             </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-sky-900/60 bg-sky-950/20 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-sm font-semibold text-sky-100">Biodiversity rating</div>
+                <div className="mt-0.5 text-xs capitalize text-sky-300">{report.habitatGrade} habitat</div>
+              </div>
+              <div className="text-2xl font-bold text-sky-200">{report.biodiversityScore}<span className="text-xs text-sky-400"> / 100</span></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {report.factors.map((factor) => (
+                <div key={factor.id} className="rounded-lg bg-slate-900/70 p-2">
+                  <div className="flex justify-between gap-2 text-[10px] text-slate-400"><span>{factor.label}</span><span>{Math.round(factor.score)}%</span></div>
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-sky-400" style={{ width: `${factor.score}%` }} /></div>
+                </div>
+              ))}
+            </div>
+            {report.recommendations.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Habitat improvements</div>
+                {report.recommendations.slice(0, 3).map((item) => (
+                  <div key={item.id} className="rounded-lg border border-slate-700/60 bg-slate-900/70 p-2">
+                    <div className="text-xs font-semibold text-slate-200">{item.title}</div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{item.detail}</p>
+                    <div className="mt-1 text-[10px] font-semibold text-emerald-300">Try: {item.action}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
