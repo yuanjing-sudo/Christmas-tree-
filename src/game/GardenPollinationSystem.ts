@@ -45,6 +45,8 @@ export class GardenPollinationSystem {
   private readonly geometries = new Set<THREE.BufferGeometry>();
   private readonly materials = new Set<THREE.Material>();
   private readonly pollinators: Pollinator[] = [];
+  private readonly pollenGeometry: THREE.BufferGeometry;
+  private readonly pollenMaterial: THREE.MeshBasicMaterial;
   private readonly pollen: PollenMote[] = [];
   private targets: THREE.Vector3[] = [];
   private weather: WeatherType = 'snow';
@@ -58,6 +60,8 @@ export class GardenPollinationSystem {
     this.random = seeded(seed);
     this.root.name = 'garden-pollination';
     scene.add(this.root);
+    this.pollenGeometry = this.remember(new THREE.SphereGeometry(0.012, 5, 4));
+    this.pollenMaterial = this.remember(new THREE.MeshBasicMaterial({ color: 0xf4d77a, transparent: true, opacity: 0.75 }));
     this.buildPollinators();
   }
 
@@ -138,10 +142,9 @@ export class GardenPollinationSystem {
   }
 
   private spawnPollen(position: THREE.Vector3) {
-    const material = this.remember(new THREE.MeshBasicMaterial({ color: 0xf4d77a, transparent: true, opacity: 0.75 }));
     const count = this.lowPower ? 2 : 4;
     for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(this.remember(new THREE.SphereGeometry(0.012, 5, 4)), material);
+      const mesh = new THREE.Mesh(this.pollenGeometry, this.pollenMaterial);
       mesh.position.copy(position);
       this.root.add(mesh);
       this.pollen.push({
@@ -151,6 +154,10 @@ export class GardenPollinationSystem {
         phase: this.random() * TAU,
       });
     }
+  }
+
+  setWind(value: number) {
+    this.wind = clamp(value, 0, 1.5);
   }
 
   animate(delta: number) {
