@@ -148,7 +148,7 @@ export class WorldScene {
     }
     groundGeo.computeVertexNormals();
 
-    const groundMat = TreeMaterialFactory.createSnowMaterial();
+    const groundMat = TreeMaterialFactory.createSnowMaterial('packed');
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -165,7 +165,7 @@ export class WorldScene {
 
     // Snow rim around soil
     const rimGeo = new THREE.RingGeometry(2.3, 2.9, 32);
-    const rimMat = TreeMaterialFactory.createSnowMaterial();
+    const rimMat = TreeMaterialFactory.createSnowMaterial('fresh');
     const rim = new THREE.Mesh(rimGeo, rimMat);
     rim.rotation.x = -Math.PI / 2;
     rim.position.set(0, 0.36, 0);
@@ -174,7 +174,7 @@ export class WorldScene {
     // 3. CINEMATIC SNOWY MOUNTAINS BACKGROUND (Majestic Snow Peaks Ring)
     this.mountainGroup = new THREE.Group();
     const mountainMat = TreeMaterialFactory.createBranchMaterial(0x77899b);
-    const snowCapMat = TreeMaterialFactory.createSnowMaterial();
+    const snowCapMat = TreeMaterialFactory.createSnowMaterial('packed');
 
     const mountainCount = 18;
     for (let i = 0; i < mountainCount; i++) {
@@ -208,7 +208,7 @@ export class WorldScene {
 
     // 4. Distant Pine Grove Ring
     const pineMat = TreeMaterialFactory.createNeedleMaterial([0x153b26,0x205333,0x347747]);
-    const distantPineSnowMat = TreeMaterialFactory.createSnowMaterial();
+    const distantPineSnowMat = TreeMaterialFactory.createSnowMaterial('fresh');
     const pineCount = 35;
     for (let i = 0; i < pineCount; i++) {
       const angle = (i / pineCount) * Math.PI * 2 + Math.random() * 0.1;
@@ -262,7 +262,7 @@ export class WorldScene {
     const count = 110;
     this.snowCover = new THREE.InstancedMesh(
       new THREE.SphereGeometry(0.18, 6, 4),
-      new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 1 }),
+      TreeMaterialFactory.createSnowMaterial('packed'),
       count,
     );
     const dummy = new THREE.Object3D();
