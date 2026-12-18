@@ -24,14 +24,14 @@ export class DecorationSimulation {
     this.stageIndex = nextStage;
     this.treeHeight = nextHeight;
     const progress = Math.max(0, (nextStage - 2) / 28);
-    this.canopyRadius = 0.42 + progress * 1.9;
+    this.canopyRadius = nextStage < 2 ? 0.08 : 0.42 + progress * 1.9;
     if (changed && this.lightsEnabled) this.updateLights(true, this.lightPattern);
   }
 
   private fitToCanopy(orn: OrnamentPlacement) {
     const position = new THREE.Vector3(orn.position.x, orn.position.y, orn.position.z);
     if (orn.type === 'present') return position;
-    if (orn.type === 'star_topper') return new THREE.Vector3(0, this.treeHeight + 0.2, 0);
+    if (orn.type === 'star_topper') return new THREE.Vector3(0, this.treeHeight + 0.08, 0);
     const y = THREE.MathUtils.clamp(position.y, Math.min(0.34, this.treeHeight * 0.3), Math.max(0.38, this.treeHeight - 0.18));
     const t = THREE.MathUtils.clamp((y - 0.32) / Math.max(0.25, this.treeHeight - 0.42), 0, 1);
     const silhouette = this.canopyRadius * (1 - t * 0.84) + 0.17 + Math.max(0, (this.stageIndex - 2) / 28) * 0.17;
@@ -47,8 +47,9 @@ export class DecorationSimulation {
     this.ornamentGroups = [];
     ornaments.forEach((orn) => {
       const group = this.makeOrnament(orn.type);
-      group.position.copy(this.fitToCanopy(orn));
-      group.rotation.y = Math.atan2(orn.position.x, orn.position.z);
+      const fittedPosition = this.fitToCanopy(orn);
+      group.position.copy(fittedPosition);
+      group.rotation.y = Math.atan2(fittedPosition.x, fittedPosition.z);
       group.userData.branchId = orn.branchId; group.userData.ornamentId = orn.id; group.userData.type = orn.type;
       this.decorationGroup.add(group);
       this.ornamentGroups.push(group);
@@ -67,7 +68,10 @@ export class DecorationSimulation {
       add(new THREE.TubeGeometry(path, 18, 0.035, 7, false)); add(new THREE.TubeGeometry(path, 18, 0.012, 5, false), 0, new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
     } else if (type === 'snowflake') { for (let i = 0; i < 6; i++) { const arm = add(new THREE.BoxGeometry(0.025, 0.3, 0.025)); arm.rotation.z = i * Math.PI / 3; } }
     else if (type === 'bell') { add(new THREE.ConeGeometry(0.12, 0.19, 9)); add(new THREE.SphereGeometry(0.03, 7, 6), -0.12, new THREE.MeshStandardMaterial({ color: 0x5b4631 })); }
-    else if (type === 'star_topper') add(new THREE.OctahedronGeometry(0.22, 0));
+    else if (type === 'star_topper') {
+      add(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 7), -0.16, new THREE.MeshStandardMaterial({ color: 0x9b7a32, metalness: 0.62, roughness: 0.34 }));
+      add(new THREE.OctahedronGeometry(0.22, 0));
+    }
     else { add(new THREE.SphereGeometry(0.115, 12, 10)); add(new THREE.CylinderGeometry(0.035, 0.035, 0.045, 8), 0.13, new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.8 })); }
     return group;
   }
