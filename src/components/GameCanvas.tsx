@@ -47,15 +47,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const qualityRef = useRef<SceneQualityController | null>(null);
   const forestFloorRef = useRef<ForestFloorSimulation | null>(null);
   const phenologyRef = useRef<TreePhenologySystem | null>(null);
-  const phenologyStageRef = useRef(-1);
+  const phenologyStageRef = useRef('');
   const trunkRef = useRef<TrunkAnatomySystem | null>(null);
   const microclimateRef = useRef<GardenMicroclimateSystem | null>(null);
   const groundWildlifeRef = useRef<GroundWildlifeSimulation | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
+  const onGardenActionRef = useRef(onGardenAction);
   const wildlifeDataRef = useRef(saveData.wildlife);
   activeToolRef.current = activeTool;
   onUpdateSaveRef.current = onUpdateSave;
+  onGardenActionRef.current = onGardenAction;
   wildlifeDataRef.current = saveData.wildlife;
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     const phenology = new TreePhenologySystem(treeSim.getDecorationAnchor(), { lowPower, detailScale: lowPower ? 0.55 : 1 });
     phenologyRef.current = phenology;
     phenology.rebuild(saveData.tree, saveData.weather);
-    phenologyStageRef.current = saveData.tree.stageIndex ?? 0;
+    phenologyStageRef.current = [saveData.tree.stageIndex ?? 0, Math.round(saveData.tree.health / 20), Math.round(saveData.tree.moisture / 20)].join(':');
     const trunk = new TrunkAnatomySystem(treeSim.getDecorationAnchor(), { lowPower, detailScale: lowPower ? 0.5 : 1 });
     trunkRef.current = trunk;
     trunk.rebuild(saveData.tree, saveData.weather);
@@ -170,7 +172,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       if (point) {
         if (activeToolRef.current === 'inspect') {
           onInspect();
-          onGardenAction('observe');
+          onGardenActionRef.current('observe');
           return;
         }
 
@@ -180,7 +182,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           careEffectsRef.current?.water(new THREE.Vector3(point.x, Math.max(0.55, point.y), point.z));
           interactionRef.current?.water(point.clone(), 1.15);
           soundManager.playWaterSound();
-          onGardenAction('water');
+          onGardenActionRef.current('water');
           onUpdateSaveRef.current((prev) => ({
             ...prev,
             xp: prev.xp + 15,
@@ -195,7 +197,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
             ];
             const randomType = activeToolRef.current === 'present' ? 'present' : activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * (types.length - 1))];
             gardenEffectsRef.current?.playDecoration(point.clone());
-            onGardenAction('decorate');
+            onGardenActionRef.current('decorate');
             interactionRef.current?.placeDecoration(point.clone());
           const newOrnament = {
               id: 'orn_' + Date.now(),
@@ -216,7 +218,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           interactionRef.current?.fertilize(point.clone());
           gardenDetailRef.current?.spawnPollen(point.clone(), 18);
           soundManager.playChime(659.25, 0.3);
-          onGardenAction('feed');
+          onGardenActionRef.current('feed');
           onUpdateSaveRef.current((prev) => ({
             ...prev,
             xp: prev.xp + 20,
@@ -229,7 +231,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
           interactionRef.current?.prune(point.clone());
           atmosphereRef.current?.spawnLeafBurst(point.clone(), 16);
           soundManager.playSnip();
-          onGardenAction('prune');
+          onGardenActionRef.current('prune');
           onUpdateSaveRef.current((prev) => ({
             ...prev,
             xp: prev.xp + 10,
@@ -238,7 +240,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
         } else if (activeToolRef.current === 'pest') {
           gardenEffectsRef.current?.playPestTreatment(point.clone());
           soundManager.playChime(520, 0.25);
-          onGardenAction('treat');
+          onGardenActionRef.current('treat');
           onUpdateSaveRef.current((prev) => ({
             ...prev,
             xp: prev.xp + 12,
@@ -279,7 +281,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       qualityRef.current = null;
       forestFloorRef.current = null;
       phenologyRef.current = null;
-      phenologyStageRef.current = -1;
+      phenologyStageRef.current = '';
       trunkRef.current = null;
       microclimateRef.current = null;
       groundWildlifeRef.current = null;
@@ -316,7 +318,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
     forestFloorRef.current?.setMoisture(saveData.tree.moisture / 100);
     microclimateRef.current?.setMoisture(saveData.tree.moisture / 100);
-    const nextPhenologyStage = saveData.tree.stageIndex ?? 0;
+    const nextPhenologyStage = [saveData.tree.stageIndex ?? 0, Math.round(saveData.tree.health / 20), Math.round(saveData.tree.moisture / 20)].join(':');
     if (nextPhenologyStage !== phenologyStageRef.current) {
       phenologyRef.current?.rebuild(saveData.tree, saveData.weather);
       trunkRef.current?.rebuild(saveData.tree, saveData.weather);
