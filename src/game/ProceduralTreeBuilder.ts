@@ -29,7 +29,8 @@ export class ProceduralTreeBuilder {
     const branchCount = Math.max(3, Math.round(3 + progress * 6));
     const canopyRadius = 0.42 + progress * 1.9;
     const branchMaterial = new THREE.MeshStandardMaterial({ color: 0x563a25, roughness: 0.95 });
-    const foliage: VoxelData[] = [], snow: VoxelData[] = [], cones: VoxelData[] = [];
+    const foliage: VoxelData[] = [], snow: VoxelData[] = [];
+    const coneAnchors: { position: THREE.Vector3; direction: THREE.Vector3 }[] = [];
     const needlesPerBranch = Math.round(42 + progress * 76);
     for (let tier = 0; tier < tiers; tier++) {
       const t = (tier + 0.55) / tiers, y = Math.max(0.35, 0.32 + t * (height - 0.42));
@@ -74,7 +75,12 @@ export class ProceduralTreeBuilder {
             color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage)),
           });
           if (stage >= 10 && seeded(i * 17 + tier * 53 + arm * 7 + stage) > 0.68 - progress * 0.12) snow.push({ x: px, y: py + 0.035, z: pz, color: stage >= 24 ? 0xf3f8ff : 0xdcecf5 });
-          if (stage >= 24 && i % 13 === 0 && seeded(i + arm * 7 + tier * 11) > 0.52) cones.push({ x: px * 0.94, y: py - 0.08, z: pz * 0.94, color: 0x8a4c2d });
+          if (stage >= 24 && coneAnchors.length < 28 && i % 19 === 0 && seeded(i + arm * 7 + tier * 11) > 0.74) {
+            coneAnchors.push({
+              position: new THREE.Vector3(px * 0.94, py - 0.025, pz * 0.94),
+              direction: new THREE.Vector3(Math.cos(angle) * 0.2, 1, Math.sin(angle) * 0.2).normalize(),
+            });
+          }
         }
       }
     }
@@ -100,7 +106,33 @@ export class ProceduralTreeBuilder {
       }
     }
     if (snow.length) group.add(VoxelEngine.createInstancedVoxelMesh(snow));
-    if (cones.length) group.add(VoxelEngine.createInstancedVoxelMesh(cones));
+    if (coneAnchors.length) {
+      const coneGeometry = new THREE.ConeGeometry(0.058, 0.19, 9, 3);
+      const coneMaterial = new THREE.MeshStandardMaterial({ color: 0x80502f, roughness: 0.9 });
+      const scaleGeometry = new THREE.SphereGeometry(0.017, 6, 5);
+      const scaleMaterial = new THREE.MeshStandardMaterial({ color: 0xa06a3d, roughness: 0.94 });
+      const up = new THREE.Vector3(0, 1, 0);
+      coneAnchors.forEach((anchor) => {
+        const coneGroup = new THREE.Group();
+        coneGroup.position.copy(anchor.position);
+        coneGroup.quaternion.setFromUnitVectors(up, anchor.direction);
+        const body = new THREE.Mesh(coneGeometry, coneMaterial);
+        body.position.y = -0.095;
+        body.castShadow = true;
+        coneGroup.add(body);
+        for (let row = 0; row < 4; row++) {
+          const ringRadius = 0.043 * (1 - row * 0.19);
+          for (let scale = 0; scale < 6; scale++) {
+            const a = scale * Math.PI / 3 + row * 0.38;
+            const bract = new THREE.Mesh(scaleGeometry, scaleMaterial);
+            bract.position.set(Math.cos(a) * ringRadius, -0.035 - row * 0.034, Math.sin(a) * ringRadius);
+            bract.scale.set(1, 0.72, 0.85);
+            coneGroup.add(bract);
+          }
+        }
+        group.add(coneGroup);
+      });
+    }
     if (stage >= 8) {
       const roots: VoxelData[] = [], rootCount = Math.round(3 + progress * 9);
       for (let arm = 0; arm < rootCount; arm++) {
@@ -124,7 +156,10 @@ export class ProceduralTreeBuilder {
     }
     if (stage >= 30) {
       const topper = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0xffd45d, emissive: 0xffb52e, emissiveIntensity: 0.75, metalness: 0.65, roughness: 0.2 }));
-      topper.position.y = height + 0.22; group.add(topper);
+      topper.position.y = height + 0.08;
+      const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x9b7a32, metalness: 0.62, roughness: 0.34 }));
+      socket.position.y = height - 0.015;
+      group.add(socket, topper);
     }
     return group;
   }
