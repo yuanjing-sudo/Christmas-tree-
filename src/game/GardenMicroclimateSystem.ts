@@ -48,7 +48,7 @@ export class GardenMicroclimateSystem {
   private readonly materials = new Set<THREE.Material>();
   private readonly dew: DewCluster[] = [];
   private readonly particles: MicroParticle[] = [];
-  private readonly mist: THREE.Points;
+  private readonly mist!: THREE.Points;
   private readonly mistPositions: Float32Array;
   private readonly mistPhases: Float32Array;
   private readonly mistCount: number;
