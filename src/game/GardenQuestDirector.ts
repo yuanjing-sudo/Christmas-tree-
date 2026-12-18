@@ -1,4 +1,4 @@
-import { GameSaveData, TreeData, WeatherType } from '../types';
+import { TreeData, WeatherType } from '../types';
 import { MAX_GROWTH_STAGE, getGrowthStageName } from './TreeCareEngine';
 
 export type GardenObjectiveKind =
@@ -93,6 +93,7 @@ export class GardenQuestDirector {
   private previousStage = 0;
   private previousWeather: WeatherType = 'snow';
   private lifetimeXp = 0;
+  private lastObservedXp = 0;
   private claimed = new Set<string>();
 
   constructor(initial?: Partial<GardenProgressSnapshot>) {
@@ -153,8 +154,10 @@ export class GardenQuestDirector {
   }
 
   syncExperience(totalXp: number): number {
+    const earned = Math.max(0, totalXp - this.lastObservedXp);
+    this.lastObservedXp = Math.max(this.lastObservedXp, totalXp);
     this.lifetimeXp = Math.max(this.lifetimeXp, totalXp);
-    return this.recordAction('collect', Math.max(0, totalXp - this.lifetimeXp));
+    return this.recordAction('collect', earned);
   }
 
   currentEvent(weather: WeatherType, hour: number, tree: TreeData): GardenEvent | null {
