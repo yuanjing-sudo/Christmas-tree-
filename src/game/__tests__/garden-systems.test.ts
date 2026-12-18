@@ -6,7 +6,8 @@ import { GardenQuestDirector } from '../GardenQuestDirector';
 import { TREE_SPECIES, getTreeSpeciesProfile } from '../TreeSpeciesCatalog';
 import { getGrowthNarrative, getAllGrowthNarratives } from '../TreeGrowthNarrative';
 import { getGardenWeatherForecast } from '../GardenWeatherForecast';
-import { TreeData } from '../../types';
+import { TreeData, WildlifeData, GardenPlantPlacement } from '../../types';
+import { GardenEcosystemAnalytics } from '../GardenEcosystemAnalytics';
 
 function makeTree(overrides: Partial<TreeData> = {}): TreeData {
   return {
@@ -170,5 +171,29 @@ describe('garden weather outlook', () => {
     const first = getGardenWeatherForecast('sunny', 10.2, 2.4);
     const second = getGardenWeatherForecast('sunny', 10.8, 2.4);
     assert.deepEqual(first.map((entry) => entry.weather), second.map((entry) => entry.weather));
+  });
+});
+
+
+describe('garden biodiversity analytics', () => {
+  it('recognizes diverse flowering and berry-bearing plantings', () => {
+    const wildlife: WildlifeData = {
+      birdsCount: 3,
+      squirrelsCount: 1,
+      nestsCount: 1,
+      squirrelHomesCount: 1,
+      ecosystemHealth: 84,
+    };
+    const plants: GardenPlantPlacement[] = [
+      { id: 'a', species: 'snowdrop', position: { x: 2, y: 0.42, z: 1 }, scale: 1, rotation: 0 },
+      { id: 'b', species: 'blue-aster', position: { x: -2, y: 0.42, z: 1 }, scale: 1, rotation: 1 },
+      { id: 'c', species: 'holly', position: { x: 1, y: 0.42, z: -2 }, scale: 1, rotation: 2 },
+      { id: 'd', species: 'juniper', position: { x: -1, y: 0.42, z: -2 }, scale: 1, rotation: 3 },
+    ];
+    const rich = GardenEcosystemAnalytics.inspect(makeTree({ stageIndex: 24 }), wildlife, plants, 'sunny');
+    const sparse = GardenEcosystemAnalytics.inspect(makeTree({ stageIndex: 24 }), wildlife, [], 'sunny');
+    assert.ok(rich.biodiversityScore > sparse.biodiversityScore);
+    assert.ok(rich.pollinatorSupport > sparse.pollinatorSupport);
+    assert.ok(rich.factors.reduce((sum, factor) => sum + factor.weight, 0) > 0.99);
   });
 });
