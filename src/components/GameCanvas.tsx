@@ -18,6 +18,8 @@ import { GardenEcologySystem } from '../game/GardenEcologySystem';
 import { SceneQualityController } from '../game/SceneQualityController';
 import { ForestFloorSimulation } from '../game/ForestFloorSimulation';
 import { TreePhenologySystem } from '../game/TreePhenologySystem';
+import { TrunkAnatomySystem } from '../game/TrunkAnatomySystem';
+import { GardenMicroclimateSystem } from '../game/GardenMicroclimateSystem';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -44,6 +46,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const forestFloorRef = useRef<ForestFloorSimulation | null>(null);
   const phenologyRef = useRef<TreePhenologySystem | null>(null);
   const phenologyStageRef = useRef(-1);
+  const trunkRef = useRef<TrunkAnatomySystem | null>(null);
+  const microclimateRef = useRef<GardenMicroclimateSystem | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -70,6 +74,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       qualityRef.current?.update(delta);
       forestFloorRef.current?.animate(delta);
       phenologyRef.current?.animate(delta, world.getWindStrength());
+      trunkRef.current?.animate(delta, world.getWindStrength());
+      microclimateRef.current?.animate(delta);
+      microclimateRef.current?.setWind(world.getWindStrength());
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
@@ -92,6 +99,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     phenologyRef.current = phenology;
     phenology.rebuild(saveData.tree, saveData.weather);
     phenologyStageRef.current = saveData.tree.stageIndex ?? 0;
+    const trunk = new TrunkAnatomySystem(treeSim.getDecorationAnchor(), { lowPower, detailScale: lowPower ? 0.5 : 1 });
+    trunkRef.current = trunk;
+    trunk.rebuild(saveData.tree, saveData.weather);
+    const microclimate = new GardenMicroclimateSystem(world.scene, { lowPower, particleScale: lowPower ? 0.5 : 1 });
+    microclimateRef.current = microclimate;
+    microclimate.setEnvironment(saveData.weather, saveData.timeOfDay);
+    microclimate.setMoisture(saveData.tree.moisture / 100);
     const careEffects = new TreeCareEffects(world.scene);
     careEffectsRef.current = careEffects;
     const gardenEffects = new GardenAnimationDirector(world.scene, world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches);
@@ -238,6 +252,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       quality.dispose();
       forestFloor.dispose();
       phenology.dispose();
+      trunk.dispose();
+      microclimate.dispose();
       careEffectsRef.current = null;
       gardenEffectsRef.current = null;
       gardenDetailRef.current = null;
@@ -250,6 +266,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       forestFloorRef.current = null;
       phenologyRef.current = null;
       phenologyStageRef.current = -1;
+      trunkRef.current = null;
+      microclimateRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
@@ -265,6 +283,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     forestFloorRef.current?.setWeather(saveData.weather);
     phenologyRef.current?.setWeather(saveData.weather);
     forestFloorRef.current?.setTime(saveData.timeOfDay);
+    microclimateRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    phenologyRef.current?.setWeather(saveData.weather);
+    trunkRef.current?.setWeather(saveData.weather);
   }, [saveData.weather, saveData.timeOfDay]);
 
   useEffect(() => {
@@ -278,9 +299,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     decoSimRef.current?.setTreeShape(saveData.tree);
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
     forestFloorRef.current?.setMoisture(saveData.tree.moisture / 100);
+    microclimateRef.current?.setMoisture(saveData.tree.moisture / 100);
     const nextPhenologyStage = saveData.tree.stageIndex ?? 0;
     if (nextPhenologyStage !== phenologyStageRef.current) {
       phenologyRef.current?.rebuild(saveData.tree, saveData.weather);
+      trunkRef.current?.rebuild(saveData.tree, saveData.weather);
       phenologyStageRef.current = nextPhenologyStage;
     }
     worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
