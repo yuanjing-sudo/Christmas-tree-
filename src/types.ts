@@ -60,4 +60,8 @@ export interface GameSaveData {
   weather: WeatherType;
   timeOfDay: number; // 0 to 24
   xp: number;
+  /** Optional saved progression for the garden objective system. */
+  questProgress?: Record<string, number>;
+  questClaimed?: string[];
+  questMilestones?: string[];
 }
