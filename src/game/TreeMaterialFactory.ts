@@ -138,7 +138,7 @@ function materialFrom(kind: string, palette: Palette, seed: number, options: Par
 /**
  * Shared procedural PBR material library. Maps are generated from seeded
  * multi-octave noise and contain color, tangent-space normal and roughness data.
- * Materials are cached because many branches and needles share the same maps.
+ * Materials are created per owner while immutable texture maps are cached.
  */
 export class TreeMaterialFactory {
   static createBarkMaterial(color = 0x654b38) {
