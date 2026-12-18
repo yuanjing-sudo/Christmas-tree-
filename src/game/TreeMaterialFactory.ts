@@ -39,7 +39,7 @@ function fbm(x: number, y: number, seed: number) {
   }
   return sum / norm;
 }
-function makeDataTexture(data: Uint8Array, channels = 4) {
+function makeDataTexture(data: Uint8Array) {
   const texture = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat, THREE.UnsignedByteType);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
@@ -121,7 +121,6 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
 }
 
 function materialFrom(kind: string, palette: Palette, seed: number, options: Partial<THREE.MeshStandardMaterialParameters> = {}) {
-  const key = `${kind}:${palette.base}:${palette.light}:${palette.dark}:${seed}`;
   const maps = buildSet(kind, palette, seed);
   const material = new THREE.MeshStandardMaterial({
     map: maps.color,
