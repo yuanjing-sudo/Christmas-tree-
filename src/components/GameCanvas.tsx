@@ -23,6 +23,7 @@ import { GardenMicroclimateSystem } from '../game/GardenMicroclimateSystem';
 import { GroundWildlifeSimulation } from '../game/GroundWildlifeSimulation';
 import { GardenCameraDirector, CameraPreset } from '../game/GardenCameraDirector';
 import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
+import { GardenSoilEcologySystem } from '../game/GardenSoilEcologySystem';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -56,6 +57,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const groundWildlifeRef = useRef<GroundWildlifeSimulation | null>(null);
   const cameraDirectorRef = useRef<GardenCameraDirector | null>(null);
   const plantingRef = useRef<GardenPlantingSystem | null>(null);
+  const soilEcologyRef = useRef<GardenSoilEcologySystem | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const onGardenActionRef = useRef(onGardenAction);
@@ -90,6 +92,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       microclimateRef.current?.setWind(world.getWindStrength());
       cameraDirectorRef.current?.update(delta);
       plantingRef.current?.animate(delta, world.getWindStrength());
+      soilEcologyRef.current?.animate(delta);
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
@@ -106,6 +109,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
     treeSim.setWeather(saveData.weather);
+    const soilEcology = new GardenSoilEcologySystem(world.scene, { lowPower, density: lowPower ? 0.5 : 1 });
+    soilEcologyRef.current = soilEcology;
+    soilEcology.setMoisture(saveData.tree.moisture / 100);
+    soilEcology.setNutrients((saveData.tree.nutrients.nitrogen + saveData.tree.nutrients.phosphorus + saveData.tree.nutrients.potassium) / 300);
     const planting = new GardenPlantingSystem(world.scene, lowPower);
     plantingRef.current = planting;
     planting.setPlants(saveData.gardenPlants ?? []);
@@ -289,6 +296,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       groundWildlife.dispose();
       cameraDirector.dispose();
       planting.dispose();
+      soilEcology.dispose();
       decoSim.dispose();
       careEffects.dispose();
       gardenEffects.dispose();
@@ -320,6 +328,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       groundWildlifeRef.current = null;
       cameraDirectorRef.current = null;
       plantingRef.current = null;
+      soilEcologyRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
@@ -356,6 +365,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current?.setWeather(saveData.weather);
     decoSimRef.current?.setTreeShape(saveData.tree);
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
+    soilEcologyRef.current?.setMoisture(saveData.tree.moisture / 100);
+    soilEcologyRef.current?.setNutrients((saveData.tree.nutrients.nitrogen + saveData.tree.nutrients.phosphorus + saveData.tree.nutrients.potassium) / 300);
     forestFloorRef.current?.setMoisture(saveData.tree.moisture / 100);
     microclimateRef.current?.setMoisture(saveData.tree.moisture / 100);
     const nextPhenologyStage = [saveData.tree.stageIndex ?? 0, Math.round(saveData.tree.health / 20), Math.round(saveData.tree.moisture / 20)].join(':');
