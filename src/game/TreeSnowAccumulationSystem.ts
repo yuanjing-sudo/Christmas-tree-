@@ -1,35 +1,20 @@
 import * as THREE from 'three';
 import { TreeData, WeatherType } from '../types';
+import { getTreeSpeciesProfile } from './TreeSpeciesCatalog';
+import { TreeMaterialFactory } from './TreeMaterialFactory';
 
-type SnowClump = {
-  mesh: THREE.Mesh;
-  baseScale: THREE.Vector3;
-  phase: number;
-  exposure: number;
-  drift: number;
-};
-
-export interface TreeSnowOptions {
-  lowPower?: boolean;
-  seed?: number;
-  clumpDensity?: number;
-}
-
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+type Deposit = { position: THREE.Vector3; scale: THREE.Vector3; angle: number; exposure: number; phase: number; drift: number; current: number };
+export interface TreeSnowOptions { lowPower?: boolean; seed?: number; clumpDensity?: number }
+const clamp = (v:number,a:number,b:number) => Math.max(a,Math.min(b,v));
 const TAU = Math.PI * 2;
-
-function randomSeed(seed: number) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
+function randomSeed(seed:number) { let s=seed>>>0; return () => ((s=(s*1664525+1013904223)>>>0)/4294967296); }
+function sample(seed:number) { const n=Math.sin(seed*127.1+311.7)*43758.5453; return n-Math.floor(n); }
 
 /**
- * Branch-attached snow deposits. Clumps collect on the upper surfaces of the
- * canopy, grow gradually during snowfall, and shrink or slide away as the
- * weather warms or wind strengthens.
+ * Builds snow on the exposed upper surfaces of actual branch tips. The tier,
+ * branch-count, radius and droop equations intentionally mirror the tree
+ * builder, so deposits track the species silhouette instead of filling the
+ * inside of a generic cone.
  */
 export class TreeSnowAccumulationSystem {
   public readonly root = new THREE.Group();
@@ -37,130 +22,115 @@ export class TreeSnowAccumulationSystem {
   private readonly random: () => number;
   private readonly lowPower: boolean;
   private readonly density: number;
-  private readonly clumps: SnowClump[] = [];
-  private readonly geometries = new Set<THREE.BufferGeometry>();
-  private readonly materials = new Set<THREE.Material>();
-  private readonly snowMaterial: THREE.MeshStandardMaterial;
+  private readonly deposits: Deposit[] = [];
+  private readonly geometry = new THREE.SphereGeometry(1,9,6);
+  private readonly material = TreeMaterialFactory.createSnowMaterial();
+  private mesh: THREE.InstancedMesh | null = null;
   private weather: WeatherType = 'sunny';
   private accumulation = 0;
   private wind = 0.2;
   private elapsed = 0;
   private disposed = false;
+  private dummy = new THREE.Object3D();
 
-  constructor(target: THREE.Group, options: TreeSnowOptions = {}) {
-    this.target = target;
-    this.lowPower = options.lowPower ?? false;
-    this.density = clamp(options.clumpDensity ?? 1, 0.25, 1.5) * (this.lowPower ? 0.55 : 1);
-    this.random = randomSeed(options.seed ?? 19007);
-    this.root.name = 'tree-branch-snow-layer';
-    this.target.add(this.root);
-    this.snowMaterial = this.remember(new THREE.MeshStandardMaterial({
-      color: 0xf4f9ff,
-      roughness: 0.88,
-      metalness: 0.02,
-    }));
+  constructor(target:THREE.Group, options:TreeSnowOptions={}) {
+    this.target=target; this.lowPower=options.lowPower??false;
+    this.density=clamp(options.clumpDensity??1,0.25,1.5)*(this.lowPower?0.58:1);
+    this.random=randomSeed(options.seed??19007);
+    this.root.name='tree-outer-edge-snow'; this.target.add(this.root);
   }
 
-  private remember<T extends THREE.BufferGeometry | THREE.Material>(value: T): T {
-    if (value instanceof THREE.BufferGeometry) this.geometries.add(value);
-    else this.materials.add(value);
-    return value;
-  }
-
-  private makeClump(position: THREE.Vector3, scale: THREE.Vector3, exposure: number) {
-    const geometry = this.remember(new THREE.SphereGeometry(1, 7, 5));
-    const mesh = new THREE.Mesh(geometry, this.snowMaterial);
-    mesh.position.copy(position);
-    mesh.scale.copy(scale).multiplyScalar(0.001);
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    this.root.add(mesh);
-    this.clumps.push({
-      mesh,
-      baseScale: scale.clone(),
-      phase: this.random() * TAU,
-      exposure,
-      drift: (this.random() - 0.5) * 0.018,
-    });
-  }
-
-  public rebuild(tree: TreeData) {
-    if (this.disposed) return;
-    this.clearClumps();
-    const stage = tree.stageIndex ?? (tree.stage === 'mature_tree' ? 24 : tree.stage === 'young_tree' ? 14 : tree.stage === 'seedling' ? 5 : 0);
-    if (stage < 7) return;
-    const height = Math.max(0.5, tree.height || 1 + stage * 0.18);
-    const tiers = Math.min(22, 4 + Math.floor(stage * 0.6));
-    const perTier = Math.floor((5 + stage * 0.6) * this.density);
-    for (let tier = 0; tier < tiers; tier++) {
-      const t = (tier + 0.45) / tiers;
-      const y = 0.28 + t * (height - 0.35);
-      const canopyRadius = (0.35 + stage / 30 * 1.85) * (1 - t * 0.86);
-      for (let i = 0; i < perTier; i++) {
-        const angle = (i / perTier) * TAU + tier * 0.58 + (this.random() - 0.5) * 0.22;
-        const radius = canopyRadius * (0.68 + this.random() * 0.36);
-        const position = new THREE.Vector3(
-          Math.cos(angle) * radius,
-          y + 0.035 + this.random() * 0.035,
-          Math.sin(angle) * radius,
-        );
-        const width = 0.025 + this.random() * 0.045 + stage * 0.0008;
-        const scale = new THREE.Vector3(width * (1.2 + this.random()), width * 0.35, width * 0.8);
-        this.makeClump(position, scale, 0.4 + this.random() * 0.6);
+  public rebuild(tree:TreeData) {
+    if(this.disposed) return;
+    this.clearMesh(); this.deposits.length=0;
+    const stage=tree.stageIndex??(tree.stage==='mature_tree'?24:tree.stage==='young_tree'?14:tree.stage==='seedling'?5:0);
+    if(stage<7) return;
+    const species=getTreeSpeciesProfile(tree.speciesId);
+    const progress=(stage-2)/28, height=Math.max(0.5,tree.height||1+stage*0.18);
+    const tiers=Math.max(2,Math.round(2+progress*13));
+    const arms=Math.max(3,Math.round((3+progress*6)*species.branchDensity));
+    const canopy=(0.42+progress*1.9)*species.canopySpread;
+    const samples=this.lowPower?2:3;
+    for(let tier=0;tier<tiers;tier++) {
+      const t=(tier+0.55)/tiers, baseY=Math.max(0.35,0.32+t*(height-0.42));
+      const tierRadius=canopy*(1-t*0.84);
+      for(let arm=0;arm<arms;arm++) {
+        const angle=arm/arms*TAU+tier*0.68;
+        const length=tierRadius*(0.76+sample(tier*31+arm*7+stage)*0.26);
+        const droop=(0.16+progress*0.12)*species.branchDroop;
+        const endY=baseY-length*droop;
+        for(let j=0;j<samples;j++) {
+          const along=samples===2?(j===0?0.78:0.96):[0.69,0.85,0.975][j];
+          const d=length*(along+(this.random()-0.5)*0.025);
+          const y=baseY+(endY-baseY)*along;
+          const width=(0.032+this.random()*0.034+stage*0.0006)*(0.75+along*0.42);
+          const thick=width*(0.36+this.random()*0.16);
+          // The slight vertical offset makes the clump sit on top of the
+          // sloping branch. Its long axis follows the branch toward the tip.
+          this.deposits.push({
+            position:new THREE.Vector3(Math.cos(angle)*d,y+thick*1.25,Math.sin(angle)*d),
+            scale:new THREE.Vector3(width,thick,width*(1.7+this.random()*0.8)),
+            angle:Math.PI/2-angle, exposure:clamp(0.78+along*0.2+this.random()*0.08,0.7,1),
+            phase:this.random()*TAU, drift:(this.random()-0.5)*0.004,current:0.001,
+          });
+        }
       }
     }
-    this.setWeather(this.weather);
+    if(!this.deposits.length) return;
+    this.mesh=new THREE.InstancedMesh(this.geometry,this.material,this.deposits.length);
+    this.mesh.name='outer-branch-snow-deposits'; this.mesh.castShadow=false;
+    this.mesh.receiveShadow=true; this.mesh.frustumCulled=false;
+    this.root.add(this.mesh); this.writeAll(); this.setWeather(this.weather);
   }
 
-  private clearClumps() {
-    for (const clump of this.clumps) this.root.remove(clump.mesh);
-    this.clumps.length = 0;
-    this.geometries.forEach((geometry) => geometry.dispose());
-    this.geometries.clear();
+  private writeAll() {
+    if(!this.mesh) return;
+    for(let i=0;i<this.deposits.length;i++) {
+      const d=this.deposits[i]; this.dummy.position.copy(d.position);
+      this.dummy.rotation.set(0,d.angle,0);
+      this.dummy.scale.set(d.scale.x*d.current,d.scale.y*d.current,d.scale.z*d.current);
+      this.dummy.updateMatrix(); this.mesh.setMatrixAt(i,this.dummy.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate=true;
   }
+  private clearMesh() { if(this.mesh) { this.root.remove(this.mesh); this.mesh=null; } }
 
-  public setWeather(weather: WeatherType) {
-    this.weather = weather;
-    if (weather === 'snow') this.accumulation = Math.max(this.accumulation, 0.24);
-    if (weather === 'frost') this.accumulation = Math.max(this.accumulation, 0.12);
-    if (weather === 'sunny') this.accumulation = Math.min(this.accumulation, 0.55);
+  public setWeather(weather:WeatherType) {
+    this.weather=weather;
+    if(weather==='snow') this.accumulation=Math.max(this.accumulation,0.24);
+    else if(weather==='frost') this.accumulation=Math.max(this.accumulation,0.12);
+    else if(weather==='sunny') this.accumulation=Math.min(this.accumulation,0.55);
+    this.material.roughness=weather==='frost'?0.72:0.94;
   }
+  public setWind(value:number) { this.wind=clamp(value,0,1.5); }
 
-  public setWind(value: number) {
-    this.wind = clamp(value, 0, 1.5);
-  }
-
-  public animate(delta: number) {
-    if (this.disposed) return;
-    const dt = Math.min(0.05, Math.max(0, delta));
-    this.elapsed += dt;
-    if (this.weather === 'snow') this.accumulation = Math.min(1, this.accumulation + dt * 0.018);
-    else if (this.weather === 'frost') this.accumulation = Math.min(0.7, this.accumulation + dt * 0.003);
-    else if (this.weather === 'sunny') this.accumulation = Math.max(0, this.accumulation - dt * 0.009);
-    else this.accumulation = Math.max(0, this.accumulation - dt * 0.0035);
-
-    for (const clump of this.clumps) {
-      const target = this.accumulation * clump.exposure;
-      const current = clump.mesh.scale.x / Math.max(0.0001, clump.baseScale.x);
-      const next = current + (target - current) * Math.min(1, dt * 0.8);
-      clump.mesh.scale.copy(clump.baseScale).multiplyScalar(next);
-      clump.mesh.position.y += Math.sin(this.elapsed * 0.7 + clump.phase) * dt * 0.0015;
-      clump.mesh.position.x += clump.drift * this.wind * dt;
-      clump.mesh.rotation.z = Math.sin(this.elapsed * 0.6 + clump.phase) * 0.025;
-      if (this.weather === 'windy' && this.wind > 0.8 && clump.exposure < 0.62) {
-        clump.mesh.position.y -= dt * 0.025;
-        clump.mesh.scale.multiplyScalar(1 - dt * 0.025);
+  public animate(delta:number) {
+    if(this.disposed||!this.mesh) return;
+    const dt=Math.min(0.05,Math.max(0,delta)); this.elapsed+=dt;
+    if(this.weather==='snow') this.accumulation=Math.min(1,this.accumulation+dt*0.018);
+    else if(this.weather==='frost') this.accumulation=Math.min(0.72,this.accumulation+dt*0.003);
+    else if(this.weather==='sunny') this.accumulation=Math.max(0,this.accumulation-dt*0.009);
+    else this.accumulation=Math.max(0,this.accumulation-dt*0.004);
+    let dirty=false;
+    for(let i=0;i<this.deposits.length;i++) {
+      const d=this.deposits[i], target=this.accumulation*d.exposure;
+      const next=d.current+(target-d.current)*Math.min(1,dt*0.85);
+      if(Math.abs(next-d.current)>0.0001) { d.current=next; dirty=true; }
+      if(this.weather==='windy'&&this.wind>0.8&&d.exposure<0.84) { d.current=Math.max(0,d.current-dt*0.018); dirty=true; }
+      d.position.y+=Math.sin(this.elapsed*0.8+d.phase)*dt*0.0007*this.wind;
+      d.position.x+=d.drift*this.wind*dt;
+      if(dirty) {
+        this.dummy.position.copy(d.position); this.dummy.rotation.set(0,d.angle,0);
+        this.dummy.scale.set(d.scale.x*d.current,d.scale.y*d.current,d.scale.z*d.current);
+        this.dummy.updateMatrix(); this.mesh.setMatrixAt(i,this.dummy.matrix);
       }
     }
+    if(dirty) this.mesh.instanceMatrix.needsUpdate=true;
   }
 
   public dispose() {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.target.remove(this.root);
-    this.clearClumps();
-    this.materials.forEach((material) => material.dispose());
-    this.materials.clear();
-    this.clumps.length = 0;
+    if(this.disposed) return; this.disposed=true;
+    this.target.remove(this.root); this.clearMesh(); this.geometry.dispose();
+    this.material.dispose(); this.deposits.length=0;
   }
 }

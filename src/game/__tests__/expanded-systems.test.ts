@@ -8,6 +8,9 @@ import { GardenQuestDirector } from '../GardenQuestDirector';
 import { getGardenWeatherForecast } from '../GardenWeatherForecast';
 import { GardenEcosystemAnalytics } from '../GardenEcosystemAnalytics';
 import { TreeData, WildlifeData } from '../../types';
+import { TreeSnowAccumulationSystem } from '../TreeSnowAccumulationSystem';
+import { TreeMaterialFactory } from '../TreeMaterialFactory';
+import { GardenSurfaceDetailSystem } from '../GardenSurfaceDetailSystem';
 
 const tree: TreeData = {
   stage: 'mature_tree',
@@ -32,6 +35,54 @@ const wildlife: WildlifeData = {
 };
 
 describe('expanded garden interactions', () => {
+  it('places branch snow toward the exposed outer canopy rather than the trunk core', () => {
+    const treeScene = new THREE.Group();
+    const snow = new TreeSnowAccumulationSystem(treeScene, { seed: 42, clumpDensity: 1 });
+    snow.rebuild(tree);
+    const mesh = snow.root.children.find((child) => (child as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh;
+    assert.ok(mesh);
+    assert.ok(mesh.count > 300);
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    let radiusTotal = 0;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      matrix.decompose(position, quaternion, scale);
+      radiusTotal += Math.hypot(position.x, position.z);
+    }
+    assert.ok(radiusTotal / mesh.count > 0.55);
+    snow.setWeather('snow');
+    for (let i = 0; i < 80; i++) snow.animate(0.05);
+    snow.dispose();
+  });
+
+  it('builds reusable procedural PBR maps for tree surfaces', () => {
+    const bark = TreeMaterialFactory.createBarkMaterial(0x654b38);
+    const needles = TreeMaterialFactory.createNeedleMaterial();
+    const snow = TreeMaterialFactory.createSnowMaterial();
+    for (const material of [bark, needles, snow]) {
+      assert.ok(material.map?.isTexture);
+      assert.ok(material.normalMap?.isTexture);
+      assert.ok(material.roughnessMap?.isTexture);
+      material.dispose();
+    }
+  });
+
+  it('creates and disposes a weather-responsive textured forest floor', () => {
+    const scene = new THREE.Scene();
+    const floor = new GardenSurfaceDetailSystem(scene, { seed: 17, lowPower: true });
+    assert.equal(scene.children.length, 1);
+    assert.equal(floor.root.children.length, 4);
+    floor.setWeather('frost');
+    floor.animate(0.016);
+    floor.setWeather('sunny');
+    floor.animate(0.016);
+    floor.dispose();
+    assert.equal(scene.children.length, 0);
+  });
+
   it('constructs all catalogue plants and releases their resources', () => {
     const scene = new THREE.Scene();
     const planting = new GardenPlantingSystem(scene, true);

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { WeatherType } from '../types';
+import { TreeMaterialFactory } from './TreeMaterialFactory';
+import { GardenSurfaceDetailSystem } from './GardenSurfaceDetailSystem';
 
 export class WorldScene {
   public container: HTMLDivElement;
@@ -26,6 +28,7 @@ export class WorldScene {
   private snowCoverAmount = 0.12;
   private windStrength = 0.18;
   private elapsed = 0;
+  private surfaceDetails!: GardenSurfaceDetailSystem;
 
   constructor(container: HTMLDivElement, onRender?: (delta: number) => void) {
     this.container = container;
@@ -98,6 +101,7 @@ export class WorldScene {
 
     // Environment & Cinematic Snowy Mountains
     this.setupEnvironment();
+    this.surfaceDetails = new GardenSurfaceDetailSystem(this.scene, { lowPower: this.isSoftwareGl, radius: 3.2 });
 
     // Snow particles
     this.setupSnowParticles();
@@ -144,11 +148,7 @@ export class WorldScene {
     }
     groundGeo.computeVertexNormals();
 
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0xf2f7fc,
-      roughness: 0.95,
-      metalness: 0.05,
-    });
+    const groundMat = TreeMaterialFactory.createSnowMaterial();
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -156,7 +156,7 @@ export class WorldScene {
 
     // 2. Central Garden Soil Bed
     const soilGeo = new THREE.CylinderGeometry(2.4, 2.8, 0.35, 32);
-    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.95 });
+    const soilMat = TreeMaterialFactory.createSoilMaterial();
     const soilBed = new THREE.Mesh(soilGeo, soilMat);
     soilBed.position.set(0, 0.17, 0);
     soilBed.receiveShadow = true;
@@ -165,7 +165,7 @@ export class WorldScene {
 
     // Snow rim around soil
     const rimGeo = new THREE.RingGeometry(2.3, 2.9, 32);
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+    const rimMat = TreeMaterialFactory.createSnowMaterial();
     const rim = new THREE.Mesh(rimGeo, rimMat);
     rim.rotation.x = -Math.PI / 2;
     rim.position.set(0, 0.36, 0);
@@ -173,15 +173,8 @@ export class WorldScene {
 
     // 3. CINEMATIC SNOWY MOUNTAINS BACKGROUND (Majestic Snow Peaks Ring)
     this.mountainGroup = new THREE.Group();
-    const mountainMat = new THREE.MeshStandardMaterial({
-      color: 0xccd6e0,
-      roughness: 0.9,
-      metalness: 0.1,
-    });
-    const snowCapMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.8,
-    });
+    const mountainMat = TreeMaterialFactory.createBranchMaterial(0x77899b);
+    const snowCapMat = TreeMaterialFactory.createSnowMaterial();
 
     const mountainCount = 18;
     for (let i = 0; i < mountainCount; i++) {
@@ -214,15 +207,15 @@ export class WorldScene {
     this.scene.add(this.mountainGroup);
 
     // 4. Distant Pine Grove Ring
-    const pineMat = new THREE.MeshStandardMaterial({ color: 0x183822, roughness: 0.85 });
-    const distantPineSnowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+    const pineMat = TreeMaterialFactory.createNeedleMaterial([0x153b26,0x205333,0x347747]);
+    const distantPineSnowMat = TreeMaterialFactory.createSnowMaterial();
     const pineCount = 35;
     for (let i = 0; i < pineCount; i++) {
       const angle = (i / pineCount) * Math.PI * 2 + Math.random() * 0.1;
       const distance = 30 + Math.random() * 18;
       const pGroup = new THREE.Group();
 
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 3, 6), new THREE.MeshStandardMaterial({ color: 0x4a3219 }));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 3, 6), TreeMaterialFactory.createBarkMaterial(0x4a3219));
       trunk.position.y = 1.5;
       pGroup.add(trunk);
 
@@ -301,6 +294,7 @@ export class WorldScene {
 
   public updateTimeAndWeather(timeOfDay: number, weather: WeatherType) {
     this.timeOfDay = timeOfDay; this.weather = weather;
+    this.surfaceDetails?.setWeather(weather);
     this.windStrength = weather === 'windy' ? 0.95 : weather === 'frost' ? 0.42 : weather === 'snow' ? 0.55 : 0.18;
     const hour = ((timeOfDay % 24) + 24) % 24;
     const daylight = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI));
@@ -321,6 +315,7 @@ export class WorldScene {
 
   public animate(delta: number) {
     this.elapsed += delta;
+    this.surfaceDetails?.animate(delta);
     if (this.weather === 'snow' || this.weather === 'frost') this.snowCoverAmount = Math.min(1, this.snowCoverAmount + delta * (this.weather === 'snow' ? 0.0022 : 0.0007));
     else if (this.weather === 'sunny') this.snowCoverAmount = Math.max(0.05, this.snowCoverAmount - delta * 0.0012);
     const dummy = new THREE.Object3D();
@@ -364,6 +359,7 @@ export class WorldScene {
     if (this.frameId) cancelAnimationFrame(this.frameId);
     window.removeEventListener('resize', this.onWindowResize);
     this.controls.dispose();
+    this.surfaceDetails?.dispose();
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();

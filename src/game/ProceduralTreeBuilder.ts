@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TreeData } from '../types';
 import { VoxelEngine, VoxelData } from './VoxelEngine';
 import { getTreeSpeciesProfile } from './TreeSpeciesCatalog';
+import { TreeMaterialFactory } from './TreeMaterialFactory';
 
 export class ProceduralTreeBuilder {
   static generateTreeGroup(treeData: TreeData): THREE.Group {
@@ -24,14 +25,14 @@ export class ProceduralTreeBuilder {
     const trunkRadius = 0.055 + progress * 0.22;
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(trunkRadius * 0.62, trunkRadius * 1.8, height, 9),
-      new THREE.MeshStandardMaterial({ color: species.barkColor, roughness: 0.92 })
+      TreeMaterialFactory.createBarkMaterial(species.barkColor)
     );
     trunk.position.y = height / 2; trunk.castShadow = true; group.add(trunk);
     const tiers = Math.max(2, Math.round(2 + progress * 13));
     const branchCount = Math.max(3, Math.round((3 + progress * 6) * species.branchDensity));
     const canopyRadius = (0.42 + progress * 1.9) * species.canopySpread;
-    const branchMaterial = new THREE.MeshStandardMaterial({ color: species.branchColor, roughness: 0.95 });
-    const foliage: VoxelData[] = [], snow: VoxelData[] = [];
+    const branchMaterial = TreeMaterialFactory.createBranchMaterial(species.branchColor);
+    const foliage: VoxelData[] = [];
     const coneAnchors: { position: THREE.Vector3; direction: THREE.Vector3 }[] = [];
     const needlesPerBranch = Math.round((42 + progress * 76) * species.needleDensity);
     for (let tier = 0; tier < tiers; tier++) {
@@ -86,7 +87,6 @@ export class ProceduralTreeBuilder {
             width: 0.78 + seeded(i * 59 + arm * 13 + tier * 3) * 0.34,
             color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage), species.needlePalette),
           });
-          if (stage >= 10 && seeded(i * 17 + tier * 53 + arm * 7 + stage) > 0.68 - progress * 0.12) snow.push({ x: px, y: py + 0.035, z: pz, color: stage >= 24 ? 0xf3f8ff : 0xdcecf5 });
           if (stage >= 24 && coneAnchors.length < 28 && i % 19 === 0 && seeded(i + arm * 7 + tier * 11) > 0.74) {
             coneAnchors.push({
               position: new THREE.Vector3(px * 0.94, py - 0.025, pz * 0.94),
@@ -96,7 +96,7 @@ export class ProceduralTreeBuilder {
         }
       }
     }
-    group.add(VoxelEngine.createInstancedNeedleMesh(foliage));
+    group.add(VoxelEngine.createInstancedNeedleMesh(foliage, TreeMaterialFactory.createNeedleMaterial(species.needlePalette)));
     // Seed-bearing growth appears only on mature trees and stays attached to branches.
     if (stage >= 24) {
       const seedMaterial = new THREE.MeshStandardMaterial({ color: 0x9a6135, roughness: 0.86 });
@@ -117,7 +117,6 @@ export class ProceduralTreeBuilder {
         seed.castShadow = true; group.add(seed);
       }
     }
-    if (snow.length) group.add(VoxelEngine.createInstancedVoxelMesh(snow));
     if (coneAnchors.length) {
       const coneGeometry = new THREE.ConeGeometry(0.058, 0.19, 9, 3);
       const coneMaterial = new THREE.MeshStandardMaterial({ color: 0x80502f, roughness: 0.9 });

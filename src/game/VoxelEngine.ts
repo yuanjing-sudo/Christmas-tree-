@@ -38,7 +38,7 @@ export class VoxelEngine {
     return mesh;
   }
 
-  public static createInstancedNeedleMesh(needles: VoxelData[]): THREE.InstancedMesh {
+  public static createInstancedNeedleMesh(needles: VoxelData[], suppliedMaterial?: THREE.Material): THREE.InstancedMesh {
     // A custom, gently arched needle with several tapered rings. The broadest
     // section sits just beyond the base; the tip narrows to a fine point.
     const ringCount = 7;
@@ -71,7 +71,7 @@ export class VoxelEngine {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    const material = new THREE.MeshStandardMaterial({
+    const material = suppliedMaterial ?? new THREE.MeshStandardMaterial({
       roughness: 0.72, metalness: 0.01, vertexColors: false,
     });
     const mesh = new THREE.InstancedMesh(geometry, material, needles.length);
