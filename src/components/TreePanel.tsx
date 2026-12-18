@@ -1,15 +1,19 @@
 import React from 'react';
 import { X, Trees, Shield, Droplets, Sparkles, Award } from 'lucide-react';
-import { TreeData } from '../types';
+import { TreeData, WeatherType } from '../types';
+import { TreeCareDiagnostics } from '../game/TreeCareDiagnostics';
 import { getGrowthStageName } from '../game/TreeCareEngine';
 
 interface TreePanelProps {
   tree: TreeData;
   xp: number;
+  weather: WeatherType;
   onClose: () => void;
 }
 
-export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, onClose }) => {
+export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, weather, onClose }) => {
+  const report = TreeCareDiagnostics.inspect(tree, weather);
+  const severityClass = { critical: 'border-rose-800/60 bg-rose-950/25 text-rose-200', warning: 'border-amber-800/60 bg-amber-950/20 text-amber-100', good: 'border-emerald-800/60 bg-emerald-950/20 text-emerald-100', info: 'border-sky-800/60 bg-sky-950/20 text-sky-100' };
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 select-none">
       <div className="relative max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-white space-y-6">
@@ -81,6 +85,33 @@ export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, onClose }) => {
                 <div className="font-bold text-slate-200 mt-1">{Math.round(tree.nutrients.potassium)}%</div>
               </div>
             </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-700/60 bg-slate-800/50 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-white">Tree condition</div>
+                <div className="mt-0.5 text-xs capitalize text-slate-400">{report.condition} · {report.overallScore}/100</div>
+              </div>
+              <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-700">
+                <div className="h-full rounded-full bg-emerald-400" style={{ width: `${report.overallScore}%` }} />
+              </div>
+            </div>
+            {report.recommendations.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Care recommendations</div>
+                {report.recommendations.map((item) => (
+                  <div key={item.id} className={`rounded-lg border p-2.5 ${severityClass[item.severity]}`}>
+                    <div className="text-xs font-semibold">{item.title}</div>
+                    <p className="mt-1 text-[11px] leading-relaxed opacity-80">{item.message}</p>
+                    <div className="mt-1.5 text-[11px] font-semibold">Next: {item.action}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-emerald-200">No urgent care issues detected. Keep up the steady routine.</p>
+            )}
+            {report.strengths.length > 0 && <p className="text-[11px] text-slate-400">{report.strengths.join(' ')}</p>}
           </div>
 
           <div className="flex justify-between items-center bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
