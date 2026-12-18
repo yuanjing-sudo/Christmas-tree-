@@ -22,6 +22,7 @@ import { TrunkAnatomySystem } from '../game/TrunkAnatomySystem';
 import { GardenMicroclimateSystem } from '../game/GardenMicroclimateSystem';
 import { GroundWildlifeSimulation } from '../game/GroundWildlifeSimulation';
 import { GardenCameraDirector, CameraPreset } from '../game/GardenCameraDirector';
+import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -54,6 +55,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const microclimateRef = useRef<GardenMicroclimateSystem | null>(null);
   const groundWildlifeRef = useRef<GroundWildlifeSimulation | null>(null);
   const cameraDirectorRef = useRef<GardenCameraDirector | null>(null);
+  const plantingRef = useRef<GardenPlantingSystem | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const onGardenActionRef = useRef(onGardenAction);
@@ -87,6 +89,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       microclimateRef.current?.animate(delta);
       microclimateRef.current?.setWind(world.getWindStrength());
       cameraDirectorRef.current?.update(delta);
+      plantingRef.current?.animate(delta, world.getWindStrength());
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
@@ -103,6 +106,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
     treeSim.setWeather(saveData.weather);
+    const planting = new GardenPlantingSystem(world.scene, lowPower);
+    plantingRef.current = planting;
+    planting.setPlants(saveData.gardenPlants ?? []);
     const forestFloor = new ForestFloorSimulation(world.scene, { lowPower, density: lowPower ? 0.58 : 1 });
     forestFloorRef.current = forestFloor;
     forestFloor.setWeather(saveData.weather);
@@ -175,6 +181,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       const groundPoint = new THREE.Vector3();
       const hitGround = raycaster.ray.intersectPlane(groundPlane, groundPoint);
       const point = treeHits[0]?.point ?? (hitGround && groundPoint.x * groundPoint.x + groundPoint.z * groundPoint.z < 5.8 ? groundPoint : null);
+      const insideGarden = !!hitGround && groundPoint.x * groundPoint.x + groundPoint.z * groundPoint.z < 5.8;
+      if (activeToolRef.current === 'plant' && insideGarden) {
+        const plantPosition = groundPoint.clone();
+        onUpdateSaveRef.current((prev) => {
+          const index = prev.gardenPlants?.length ?? 0;
+          const species = GARDEN_PLANT_CATALOG[index % GARDEN_PLANT_CATALOG.length].id;
+          const placement = {
+            id: 'garden-plant-' + Date.now(),
+            species,
+            position: { x: plantPosition.x, y: 0.42, z: plantPosition.z },
+            scale: 0.78 + (index % 4) * 0.12,
+            rotation: index * 1.73,
+          };
+          return { ...prev, xp: prev.xp + 5, gardenPlants: [...(prev.gardenPlants ?? []), placement] };
+        });
+        soundManager.playChime(740, 0.22);
+        return;
+      }
 
       if (point) {
         if (activeToolRef.current === 'inspect') {
@@ -264,6 +288,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       wildlifeSim.dispose();
       groundWildlife.dispose();
       cameraDirector.dispose();
+      planting.dispose();
       decoSim.dispose();
       careEffects.dispose();
       gardenEffects.dispose();
@@ -294,6 +319,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       microclimateRef.current = null;
       groundWildlifeRef.current = null;
       cameraDirectorRef.current = null;
+      plantingRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
@@ -340,6 +366,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     }
     worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
   }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
+
+  useEffect(() => {
+    plantingRef.current?.setPlants(saveData.gardenPlants ?? []);
+  }, [saveData.gardenPlants]);
 
   useEffect(() => {
     decoSimRef.current?.updateOrnaments(saveData.ornaments);
