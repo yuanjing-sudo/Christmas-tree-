@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrnamentPlacement } from '../types';
+import { OrnamentPlacement, TreeData } from '../types';
 
 export class DecorationSimulation {
   private decorationGroup = new THREE.Group();
@@ -7,9 +7,39 @@ export class DecorationSimulation {
   private lightBulbs: THREE.Mesh[] = [];
   private ornamentGroups: THREE.Group[] = [];
   private readonly anchor: THREE.Object3D;
+  private treeHeight = 0.2;
+  private stageIndex = 0;
+  private canopyRadius = 0.42;
+  private lightsEnabled = false;
+  private lightPattern = 'warm';
 
   constructor(scene: THREE.Scene, treeAnchor?: THREE.Object3D) {
     this.anchor = treeAnchor ?? scene; this.anchor.add(this.decorationGroup, this.lightsGroup);
+  }
+
+  setTreeShape(tree: TreeData) {
+    const nextStage = Math.max(0, Math.min(30, tree.stageIndex ?? (tree.stage === 'mature_tree' ? 24 : tree.stage === 'young_tree' ? 14 : tree.stage === 'seedling' ? 5 : tree.stage === 'germination' ? 1 : 0)));
+    const nextHeight = Math.max(0.2, tree.height || 0.2);
+    const changed = nextStage !== this.stageIndex || Math.abs(nextHeight - this.treeHeight) > 0.015;
+    this.stageIndex = nextStage;
+    this.treeHeight = nextHeight;
+    const progress = Math.max(0, (nextStage - 2) / 28);
+    this.canopyRadius = nextStage < 2 ? 0.08 : 0.42 + progress * 1.9;
+    if (changed && this.lightsEnabled) this.updateLights(true, this.lightPattern);
+  }
+
+  private fitToCanopy(orn: OrnamentPlacement) {
+    const position = new THREE.Vector3(orn.position.x, orn.position.y, orn.position.z);
+    if (orn.type === 'present') return position;
+    if (orn.type === 'star_topper') return new THREE.Vector3(0, this.treeHeight + 0.08, 0);
+    const y = THREE.MathUtils.clamp(position.y, Math.min(0.34, this.treeHeight * 0.3), Math.max(0.38, this.treeHeight - 0.18));
+    const t = THREE.MathUtils.clamp((y - 0.32) / Math.max(0.25, this.treeHeight - 0.42), 0, 1);
+    const silhouette = this.canopyRadius * (1 - t * 0.84) + 0.17 + Math.max(0, (this.stageIndex - 2) / 28) * 0.17;
+    const angle = Math.atan2(position.z, position.x);
+    const currentRadius = Math.hypot(position.x, position.z);
+    const targetRadius = Math.min(silhouette + 0.17, Math.max(currentRadius, silhouette - 0.025) + 0.14);
+    position.set(Math.cos(angle) * targetRadius, y, Math.sin(angle) * targetRadius);
+    return position;
   }
 
   updateOrnaments(ornaments: OrnamentPlacement[]) {
@@ -17,8 +47,9 @@ export class DecorationSimulation {
     this.ornamentGroups = [];
     ornaments.forEach((orn) => {
       const group = this.makeOrnament(orn.type);
-      group.position.set(orn.position.x, orn.position.y, orn.position.z);
-      group.rotation.y = Math.atan2(orn.position.x, orn.position.z);
+      const fittedPosition = this.fitToCanopy(orn);
+      group.position.copy(fittedPosition);
+      group.rotation.y = Math.atan2(fittedPosition.x, fittedPosition.z);
       group.userData.branchId = orn.branchId; group.userData.ornamentId = orn.id; group.userData.type = orn.type;
       this.decorationGroup.add(group);
       this.ornamentGroups.push(group);
@@ -37,17 +68,26 @@ export class DecorationSimulation {
       add(new THREE.TubeGeometry(path, 18, 0.035, 7, false)); add(new THREE.TubeGeometry(path, 18, 0.012, 5, false), 0, new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
     } else if (type === 'snowflake') { for (let i = 0; i < 6; i++) { const arm = add(new THREE.BoxGeometry(0.025, 0.3, 0.025)); arm.rotation.z = i * Math.PI / 3; } }
     else if (type === 'bell') { add(new THREE.ConeGeometry(0.12, 0.19, 9)); add(new THREE.SphereGeometry(0.03, 7, 6), -0.12, new THREE.MeshStandardMaterial({ color: 0x5b4631 })); }
-    else if (type === 'star_topper') add(new THREE.OctahedronGeometry(0.22, 0));
+    else if (type === 'star_topper') {
+      add(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 7), -0.16, new THREE.MeshStandardMaterial({ color: 0x9b7a32, metalness: 0.62, roughness: 0.34 }));
+      add(new THREE.OctahedronGeometry(0.22, 0));
+    }
     else { add(new THREE.SphereGeometry(0.115, 12, 10)); add(new THREE.CylinderGeometry(0.035, 0.035, 0.045, 8), 0.13, new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.8 })); }
     return group;
   }
 
   updateLights(enabled: boolean, pattern: string) {
+    this.lightsEnabled = enabled;
+    this.lightPattern = pattern;
     this.clear(this.lightsGroup); this.lightBulbs = []; if (!enabled) return;
     const points: THREE.Vector3[] = [];
     for (let i = 0; i < 64; i++) {
-      const t = i / 63, angle = t * Math.PI * 10, radius = (1.95 - t * 1.55) * 0.82;
-      points.push(new THREE.Vector3(Math.cos(angle) * radius, 0.8 + t * 5.1, Math.sin(angle) * radius));
+      const t = i / 63;
+      const angle = t * Math.PI * 10;
+      const baseY = Math.min(0.38, this.treeHeight * 0.16);
+      const topY = Math.max(baseY + 0.045, this.treeHeight - 0.06);
+      const radius = Math.max(0.045, (this.canopyRadius * (1 - t * 0.88) + 0.045) * 0.86);
+      points.push(new THREE.Vector3(Math.cos(angle) * radius, baseY + t * (topY - baseY), Math.sin(angle) * radius));
       let color = 0xffe9a6;
       if (pattern === 'multicolor' || pattern === 'rainbow') color = [0xff5656, 0x64df87, 0x5ba6ff, 0xffdf69, 0xd58cff][i % 5];
       else if (pattern === 'blue_silver') color = i % 2 ? 0x8bd5ff : 0xf1f5f9;

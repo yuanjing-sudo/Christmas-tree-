@@ -34,7 +34,6 @@ export class GardenAnimationDirector {
   private grass: THREE.Mesh[] = [];
   private mushrooms: THREE.Group[] = [];
   private dew: THREE.Mesh[] = [];
-  private cones: THREE.Mesh[] = [];
   private gifts: THREE.Group[] = [];
   private candyCanes: THREE.Group[] = [];
   private frost: THREE.Mesh[] = [];
@@ -71,7 +70,6 @@ export class GardenAnimationDirector {
     this.buildMushrooms();         // 13. bioluminescent mushrooms
     this.buildDew();               // 14. dew beads shimmer
     this.buildLantern();           // 15. hanging lantern sway
-    this.buildPineCones();         // 17. pine cones rotate
     this.buildGifts();             // 18. tiny gifts bob
     this.buildCandyCanes();        // 19. candy canes spin
     this.buildSpiral();            // 20. magical spiral motes
@@ -261,23 +259,37 @@ export class GardenAnimationDirector {
   }
 
   private buildLantern() {
-    const g = new THREE.Group(), gold = this.remember(mat(0xd9a84f, 0x7a4b12)), glass = this.remember(new THREE.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.55 }));
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.38, 8), glass); g.add(body);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.06, 8), gold); top.position.y = 0.22; g.add(top);
-    const base = top.clone(); base.position.y = -0.22; g.add(base);
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12), gold); loop.position.y = 0.34; g.add(loop);
-    g.position.set(3.8, 3.2, 1.5); this.lantern = this.add(g, 0, 0.8);
-  }
+    const postGroup = new THREE.Group();
+    const lamp = new THREE.Group();
+    const gold = this.remember(mat(0xd9a84f, 0x7a4b12));
+    const glass = this.remember(new THREE.MeshBasicMaterial({ color: 0xffd78a, transparent: true, opacity: 0.55 }));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.38, 8), glass);
+    lamp.add(body);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.06, 8), gold);
+    top.position.y = 0.22;
+    lamp.add(top);
+    const base = top.clone();
+    base.position.y = -0.22;
+    lamp.add(base);
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 6, 12), gold);
+    loop.position.y = 0.34;
+    lamp.add(loop);
 
-  private buildPineCones() {
-    const material = this.remember(mat(0x85512f));
-    for (let i = 0; i < this.count(5); i++) {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.35, 7), material);
-      m.position.copy(this.randomAround(2.3, 0.9, 4.6)); m.rotation.z = Math.PI;
-      this.cones.push(this.add(m, i * 0.9, 0.55));
-    }
+    // The post and hook are stationary; only the lantern body gently sways.
+    const postMat = this.remember(mat(0x4a3829));
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 1.22, 7), postMat);
+    post.position.set(-0.28, 0.61, 0);
+    postGroup.add(post);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 6), postMat);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(-0.14, 1.18, 0);
+    postGroup.add(arm);
+    lamp.position.set(0, 1.34, 0);
+    postGroup.add(lamp);
+    postGroup.position.set(3.8, 0.38, 1.5);
+    this.lantern = lamp;
+    this.add(postGroup, 0, 0.8);
   }
-
   private buildGifts() {
     const colors = [0xb83242, 0x2f8c68, 0xd3a53b];
     for (let i = 0; i < this.count(3); i++) {
@@ -458,7 +470,6 @@ export class GardenAnimationDirector {
     this.mushrooms.forEach((g, i) => { const pulse = 0.96 + Math.sin(t * 2 + i) * 0.07; g.scale.setScalar(pulse); });
     this.dew.forEach((m, i) => { m.scale.setScalar(0.75 + (Math.sin(t * 3 + i) + 1) * 0.35); });
     this.lantern.rotation.z = Math.sin(t * 1.3) * 0.14; this.lantern.rotation.x = Math.cos(t * 0.9) * 0.08;
-    this.cones.forEach((m, i) => { m.rotation.y += delta * (0.3 + i * 0.06); m.rotation.z = Math.sin(t + i) * 0.12; });
     this.gifts.forEach((g, i) => { g.position.y = 0.48 + Math.sin(t * 1.8 + i) * 0.08; g.rotation.y = Math.sin(t * 0.7 + i) * 0.12; });
     this.candyCanes.forEach((g, i) => { g.rotation.y += delta * (0.25 + i * 0.06); g.position.y = 1.1 + i * 0.35 + Math.sin(t * 1.3 + i) * 0.08; });
     this.spiral.forEach((m, i) => { const a = t * 0.55 + i * 0.35; m.position.set(Math.cos(a) * (0.65 + i * 0.045), 0.55 + i * 0.31, Math.sin(a) * (0.65 + i * 0.045)); });
@@ -473,7 +484,7 @@ export class GardenAnimationDirector {
       ...this.butterflies, ...this.fireflies, ...this.pollen, ...this.leaves, ...this.petals,
       ...this.snowflakes, ...this.stars, this.shootingStar, ...this.aurora, ...this.clouds,
       ...this.flowers, ...this.grass, ...this.mushrooms, ...this.dew, this.lantern,
-      ...this.cones, ...this.gifts, ...this.candyCanes, ...this.spiral,
+      ...this.gifts, ...this.candyCanes, ...this.spiral,
       ...this.frost, ...this.ripples, ...this.glints, ...this.ribbons, ...this.actionParticles.map((p) => p.mesh),
     ];
     objects.forEach((o) => this.scene.remove(o));

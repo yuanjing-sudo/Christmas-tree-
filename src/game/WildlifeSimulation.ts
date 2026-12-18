@@ -22,20 +22,82 @@ export class WildlifeSimulation {
 
   private addBird(index: number) {
     const group = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x6389a4 : 0xb96842, roughness: 0.85 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x303b46 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), bodyMat);
-    body.scale.set(1, 0.8, 1.35); body.position.y = 0.1; group.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), bodyMat);
-    head.position.set(0, 0.19, 0.14); group.add(head);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 5), new THREE.MeshStandardMaterial({ color: 0xe6a52e }));
-    beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.17, 0.25); group.add(beak);
-    const wingGeo = new THREE.BoxGeometry(0.28, 0.035, 0.16);
-    const left = new THREE.Group(); const lm = new THREE.Mesh(wingGeo, darkMat); lm.position.x = 0.13; left.add(lm); left.position.set(0.04, 0.13, 0); group.add(left);
-    const right = new THREE.Group(); const rm = new THREE.Mesh(wingGeo, darkMat); rm.position.x = -0.13; right.add(rm); right.position.set(-0.04, 0.13, 0); group.add(right);
+    group.name = 'songbird-' + index;
+    const plumage = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x668da7 : 0xb8754b, roughness: 0.88 });
+    const wingPlumage = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x45677e : 0x8e5438, roughness: 0.9 });
+    const bellyMat = new THREE.MeshStandardMaterial({ color: 0xe8d9bf, roughness: 0.96 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xd99a38, roughness: 0.68 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x171b20, roughness: 0.16 });
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x8b633e, roughness: 0.9 });
+    const sphere = (parent: THREE.Object3D, material: THREE.Material, scale: [number, number, number], position: [number, number, number]) => {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), material);
+      mesh.scale.set(...scale);
+      mesh.position.set(...position);
+      mesh.castShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+
+    // A compact passerine silhouette: rounded breast, tapered back and a clear tail.
+    sphere(group, plumage, [0.12, 0.105, 0.205], [0, 0.105, -0.005]);
+    sphere(group, bellyMat, [0.087, 0.072, 0.125], [0, 0.075, 0.085]);
+    const throat = sphere(group, bellyMat, [0.062, 0.065, 0.06], [0, 0.145, 0.145]);
+    throat.rotation.x = -0.18;
+
+    const head = sphere(group, plumage, [0.086, 0.083, 0.09], [0, 0.205, 0.145]);
+    // Small dark eyes with catchlights make the head readable from both sides.
+    for (const side of [-1, 1]) {
+      sphere(group, eyeMat, [0.012, 0.014, 0.009], [side * 0.066, 0.22, 0.207]);
+      sphere(group, glintMat, [0.004, 0.004, 0.003], [side * 0.069, 0.226, 0.213]);
+    }
+
+    // Short tapered beak points along the bird's forward (+Z) axis.
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.085, 7), beakMat);
+    beak.rotation.x = Math.PI / 2;
+    beak.position.set(0, 0.19, 0.252);
+    beak.castShadow = true;
+    group.add(beak);
+
+    // Three narrow tail feathers fan backward instead of leaving a blunt duck-like body.
+    for (let feather = -1; feather <= 1; feather++) {
+      const tail = sphere(group, wingPlumage, [0.025, 0.022, 0.12], [feather * 0.035, 0.12 + Math.abs(feather) * 0.008, -0.245]);
+      tail.rotation.y = feather * 0.2;
+      tail.rotation.x = -0.12;
+    }
+
+    // Pivoted wings carry layered feather shapes and flap independently.
+    const makeWing = (side: number) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.085, 0.155, 0.005);
+      const cover = sphere(pivot, wingPlumage, [0.105, 0.027, 0.145], [side * 0.07, 0, -0.01]);
+      cover.rotation.y = side * -0.16;
+      for (let feather = 0; feather < 3; feather++) {
+        const plume = sphere(pivot, plumage, [0.027, 0.018, 0.095], [side * (0.11 + feather * 0.027), -0.004, -0.055 - feather * 0.055]);
+        plume.rotation.y = side * (0.2 + feather * 0.12);
+      }
+      group.add(pivot);
+      return pivot;
+    };
+    const left = makeWing(-1);
+    const right = makeWing(1);
+
+    // Thin feet and toes are visible when the bird settles on a branch.
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.075, 5), legMat);
+      leg.position.set(side * 0.045, 0.018, 0.035);
+      group.add(leg);
+      const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 4), legMat);
+      toe.rotation.x = Math.PI / 2;
+      toe.position.set(side * 0.045, -0.017, 0.065);
+      group.add(toe);
+    }
+
     const angle = index * Math.PI + 0.4;
     const perch = new THREE.Vector3(Math.cos(angle) * 1.15, 2.4 + index * 0.55, Math.sin(angle) * 1.15);
-    group.position.copy(perch); this.root.add(group);
+    group.position.copy(perch);
+    group.rotation.y = Math.atan2(-perch.x, -perch.z);
+    this.root.add(group);
     this.birds.push({ group, left, right, phase: 3 + index * 2, orbit: angle, perch });
   }
 
@@ -156,8 +218,11 @@ export class WildlifeSimulation {
       if (flying) {
         bird.orbit += dt * (0.6 + i * 0.06); const r = 1.65 + Math.sin(this.elapsed * 0.4 + i) * 0.2;
         bird.group.position.lerp(new THREE.Vector3(Math.cos(bird.orbit) * r, 2.8 + Math.sin(this.elapsed * 2 + i) * 0.5, Math.sin(bird.orbit) * r), Math.min(1, dt * 2));
-        bird.group.rotation.y = bird.orbit + Math.PI / 2;
-      } else bird.group.position.lerp(bird.perch, Math.min(1, dt * 2));
+        bird.group.rotation.y = -bird.orbit;
+      } else {
+        bird.group.position.lerp(bird.perch, Math.min(1, dt * 2));
+        bird.group.rotation.y = Math.atan2(-bird.perch.x, -bird.perch.z);
+      }
     });
     this.nests.forEach((nest) => { nest.timer -= dt; if (nest.timer <= 0 && nest.twigs < 28) { this.addTwig(nest, nest.twigs++); nest.timer = 0.8; } });
     this.squirrels.forEach((s, i) => {
