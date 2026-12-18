@@ -68,7 +68,7 @@ export class ProceduralTreeBuilder {
         }
       }
     }
-    group.add(VoxelEngine.createInstancedVoxelMesh(foliage));
+    group.add(VoxelEngine.createInstancedNeedleMesh(foliage));
     // Seed-bearing growth appears only on mature trees and stays attached to branches.
     if (stage >= 24) {
       const seedMaterial = new THREE.MeshStandardMaterial({ color: 0x9a6135, roughness: 0.86 });
