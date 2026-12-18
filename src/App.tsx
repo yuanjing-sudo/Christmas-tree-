@@ -85,6 +85,7 @@ export default function App() {
             saveData={saveData}
             activeTool={activeTool}
             onUpdateSave={(updater) => setSaveData(updater)}
+            onInspect={() => setActiveModal('tree')}
           />
 
           <HUD
