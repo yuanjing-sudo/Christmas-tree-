@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera } from 'lucide-react';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2 } from 'lucide-react';
 import { ToolType } from '../types';
 
 interface ControlDockProps {
@@ -32,6 +32,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
     { id: 'ornament', name: 'Ornaments', icon: <Gift className="w-5 h-5" /> },
     { id: 'present', name: 'Place Present', icon: <Gift className="w-5 h-5 text-pink-300" /> },
     { id: 'light', name: 'Fairy Lights', icon: <Sun className="w-5 h-5" /> },
+    { id: 'plant', name: 'Plant Flora', icon: <Flower2 className="w-5 h-5 text-pink-300" /> },
   ];
 
   return (
