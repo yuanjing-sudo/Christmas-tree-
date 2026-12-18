@@ -21,6 +21,7 @@ import { TreePhenologySystem } from '../game/TreePhenologySystem';
 import { TrunkAnatomySystem } from '../game/TrunkAnatomySystem';
 import { GardenMicroclimateSystem } from '../game/GardenMicroclimateSystem';
 import { GroundWildlifeSimulation } from '../game/GroundWildlifeSimulation';
+import { GardenCameraDirector, CameraPreset } from '../game/GardenCameraDirector';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -28,9 +29,10 @@ interface GameCanvasProps {
   onUpdateSave: (updater: (prev: GameSaveData) => GameSaveData) => void;
   onInspect: () => void;
   onGardenAction: (kind: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe') => void;
+  cameraPreset: CameraPreset;
 }
 
-export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction }) => {
+export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldScene | null>(null);
   const treeSimRef = useRef<TreeSimulation | null>(null);
@@ -51,6 +53,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const trunkRef = useRef<TrunkAnatomySystem | null>(null);
   const microclimateRef = useRef<GardenMicroclimateSystem | null>(null);
   const groundWildlifeRef = useRef<GroundWildlifeSimulation | null>(null);
+  const cameraDirectorRef = useRef<GardenCameraDirector | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const onGardenActionRef = useRef(onGardenAction);
@@ -83,11 +86,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       trunkRef.current?.animate(delta, world.getWindStrength());
       microclimateRef.current?.animate(delta);
       microclimateRef.current?.setWind(world.getWindStrength());
+      cameraDirectorRef.current?.update(delta);
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
     });
     worldRef.current = world;
+    const cameraDirector = new GardenCameraDirector(world.camera, world.controls, world.isSoftwareGl);
+    cameraDirectorRef.current = cameraDirector;
+    cameraDirector.setTreeHeight(saveData.tree.height);
 
     const lowPower = world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches;
     const quality = new SceneQualityController(world.renderer, { lowPower });
@@ -256,6 +263,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       container.removeEventListener('click', handleClick);
       wildlifeSim.dispose();
       groundWildlife.dispose();
+      cameraDirector.dispose();
       decoSim.dispose();
       careEffects.dispose();
       gardenEffects.dispose();
@@ -285,10 +293,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       trunkRef.current = null;
       microclimateRef.current = null;
       groundWildlifeRef.current = null;
+      cameraDirectorRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    cameraDirectorRef.current?.setPreset(cameraPreset);
+  }, [cameraPreset]);
 
   useEffect(() => {
     gardenEffectsRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
@@ -313,6 +326,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   // Keep each scene subsystem in sync without rebuilding ornaments/lights on every care tick.
   useEffect(() => {
     treeSimRef.current?.updateTree(saveData.tree);
+    cameraDirectorRef.current?.setTreeHeight(saveData.tree.height);
     treeSimRef.current?.setWeather(saveData.weather);
     decoSimRef.current?.setTreeShape(saveData.tree);
     gardenDetailRef.current?.setMoisture(saveData.tree.moisture / 100);
