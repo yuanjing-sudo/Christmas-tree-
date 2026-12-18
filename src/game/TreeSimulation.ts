@@ -42,6 +42,8 @@ export class TreeSimulation {
     this.group.add(this.sparkleParticles);
   }
 
+  public getDecorationAnchor(): THREE.Group { return this.treeMeshGroup; }
+
   public updateTree(treeData: TreeData) {
     if (this.currentStage !== treeData.stage || this.treeMeshGroup.children.length === 0) {
       this.currentStage = treeData.stage;
@@ -52,11 +54,11 @@ export class TreeSimulation {
 
   }
 
-  public animate(delta: number) {
+  public animate(delta: number, windStrength = 0.2) {
     this.elapsed += delta;
-    const sway = Math.sin(this.elapsed * 0.75) * 0.012;
+    const sway = Math.sin(this.elapsed * 0.75) * (0.006 + windStrength * 0.025);
     this.treeMeshGroup.rotation.z = sway;
-    this.treeMeshGroup.rotation.x = Math.cos(this.elapsed * 0.55) * 0.006;
+    this.treeMeshGroup.rotation.x = Math.cos(this.elapsed * 0.55) * (0.003 + windStrength * 0.012);
     if (this.sparkleParticles.visible) this.sparkleParticles.rotation.y += delta * 0.08;
   }
 
