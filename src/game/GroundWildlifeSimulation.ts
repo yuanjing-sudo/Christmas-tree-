@@ -230,7 +230,7 @@ export class GroundWildlifeSimulation {
       critter.blinkTimer -= dt;
       if (critter.moodTime <= 0) this.chooseNextMood(critter, ecosystem);
       const isHidden = critter.mood === 'hide';
-      critter.group.visible = !isHidden || this.weather === 'snow' || this.weather === 'frost';
+      critter.group.visible = !isHidden;
       const position = critter.group.position;
       if (critter.mood === 'wander') {
         const dx = critter.target.x - position.x;
