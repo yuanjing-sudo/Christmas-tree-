@@ -24,7 +24,8 @@
     "vite": "^8.3.0",
     "xrblocks": "^0.25.0",
     "@pmndrs/uikit": "1.0.64",
-    "@preact/signals-core": "^1.14.0"
+    "@preact/signals-core": "^1.14.0",
+    "lit": "^3.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
