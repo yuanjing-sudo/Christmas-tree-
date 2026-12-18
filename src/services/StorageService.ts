@@ -24,6 +24,7 @@ export const DEFAULT_SAVE: GameSaveData = {
   timestamp: Date.now(),
   tree: {
     stage: 'seed',
+    stageIndex: 0,
     age: 0,
     health: 100,
     moisture: 75,
