@@ -7,6 +7,7 @@ import { DecorationSimulation } from '../game/DecorationSimulation';
 import { GameSaveData, ToolType, WeatherType } from '../types';
 import { soundManager } from '../audio/SoundManager';
 import { TreeCareEngine } from '../game/TreeCareEngine';
+import { TreeCareEffects } from '../game/TreeCareEffects';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -20,6 +21,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const treeSimRef = useRef<TreeSimulation | null>(null);
   const wildlifeSimRef = useRef<WildlifeSimulation | null>(null);
   const decoSimRef = useRef<DecorationSimulation | null>(null);
+  const careEffectsRef = useRef<TreeCareEffects | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const wildlifeDataRef = useRef(saveData.wildlife);
@@ -35,12 +37,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       decoSimRef.current?.animateLights();
       wildlifeSimRef.current?.update(delta, wildlifeDataRef.current);
       treeSimRef.current?.animate(delta, world.getWindStrength());
+      careEffectsRef.current?.animate(delta);
     });
     worldRef.current = world;
 
     const treeSim = new TreeSimulation(world.scene);
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
+    const careEffects = new TreeCareEffects(world.scene);
+    careEffectsRef.current = careEffects;
 
     const wildlifeSim = new WildlifeSimulation(world.scene, saveData.wildlife);
     wildlifeSimRef.current = wildlifeSim;
@@ -69,6 +74,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
         const point = intersects[0].point;
 
         if (activeToolRef.current === 'water') {
+          // A visible stream arcs from the watering spout to the selected tree area,
+          // then leaves a dark, damp patch around the roots.
+          careEffectsRef.current?.water(new THREE.Vector3(point.x, Math.max(0.55, point.y), point.z));
           soundManager.playWaterSound();
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -105,6 +113,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
             tree: TreeCareEngine.fertilize(prev.tree),
           }));
         } else if (activeToolRef.current === 'prune') {
+          // Show oversized garden shears closing at the selected branch and
+          // scatter small needles/leaves that flutter down to the ground.
+          careEffectsRef.current?.shear(point.clone());
           soundManager.playSnip();
           onUpdateSaveRef.current((prev) => ({
             ...prev,
@@ -128,6 +139,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       container.removeEventListener('click', handleClick);
       wildlifeSim.dispose();
       decoSim.dispose();
+      careEffects.dispose();
+      careEffectsRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
