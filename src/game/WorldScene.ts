@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { WeatherType } from '../types';
 import { TreeMaterialFactory } from './TreeMaterialFactory';
+import { GardenSurfaceDetailSystem } from './GardenSurfaceDetailSystem';
 
 export class WorldScene {
   public container: HTMLDivElement;
@@ -27,6 +28,7 @@ export class WorldScene {
   private snowCoverAmount = 0.12;
   private windStrength = 0.18;
   private elapsed = 0;
+  private surfaceDetails!: GardenSurfaceDetailSystem;
 
   constructor(container: HTMLDivElement, onRender?: (delta: number) => void) {
     this.container = container;
@@ -99,6 +101,7 @@ export class WorldScene {
 
     // Environment & Cinematic Snowy Mountains
     this.setupEnvironment();
+    this.surfaceDetails = new GardenSurfaceDetailSystem(this.scene, { lowPower: this.isSoftwareGl, radius: 3.2 });
 
     // Snow particles
     this.setupSnowParticles();
@@ -291,6 +294,7 @@ export class WorldScene {
 
   public updateTimeAndWeather(timeOfDay: number, weather: WeatherType) {
     this.timeOfDay = timeOfDay; this.weather = weather;
+    this.surfaceDetails?.setWeather(weather);
     this.windStrength = weather === 'windy' ? 0.95 : weather === 'frost' ? 0.42 : weather === 'snow' ? 0.55 : 0.18;
     const hour = ((timeOfDay % 24) + 24) % 24;
     const daylight = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI));
@@ -311,6 +315,7 @@ export class WorldScene {
 
   public animate(delta: number) {
     this.elapsed += delta;
+    this.surfaceDetails?.animate(delta);
     if (this.weather === 'snow' || this.weather === 'frost') this.snowCoverAmount = Math.min(1, this.snowCoverAmount + delta * (this.weather === 'snow' ? 0.0022 : 0.0007));
     else if (this.weather === 'sunny') this.snowCoverAmount = Math.max(0.05, this.snowCoverAmount - delta * 0.0012);
     const dummy = new THREE.Object3D();
@@ -354,6 +359,7 @@ export class WorldScene {
     if (this.frameId) cancelAnimationFrame(this.frameId);
     window.removeEventListener('resize', this.onWindowResize);
     this.controls.dispose();
+    this.surfaceDetails?.dispose();
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
