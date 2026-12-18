@@ -66,6 +66,7 @@ export class GardenAchievementDirector {
     history: CareHistoryEntry[],
     xp: number,
   ): AchievementEvaluation {
+    const previouslyUnlocked = new Set(this.unlocked);
     const counts = new Map<string, number>();
     history.forEach((entry) => counts.set(entry.action, (counts.get(entry.action) ?? 0) + 1));
     const plantSpecies = new Set(plants.map((plant) => plant.species));
@@ -95,7 +96,7 @@ export class GardenAchievementDirector {
       if (unlocked) this.unlocked.add(definition.id);
       return { ...definition, progress, unlocked };
     });
-    const newlyUnlocked = achievements.filter((achievement) => achievement.unlocked && !unlockedIdsIncludes(achievement.id, this.unlocked, achievements));
+    const newlyUnlocked = achievements.filter((achievement) => achievement.unlocked && !previouslyUnlocked.has(achievement.id));
     return {
       achievements,
       newlyUnlocked,
@@ -110,9 +111,4 @@ export class GardenAchievementDirector {
   getUnlockedIds() {
     return Array.from(this.unlocked);
   }
-}
-
-function unlockedIdsIncludes(id: string, unlocked: Set<string>, achievements: GardenAchievement[]) {
-  const item = achievements.find((achievement) => achievement.id === id);
-  return unlocked.has(id) && !!item?.unlocked && item.progress < item.target;
 }
