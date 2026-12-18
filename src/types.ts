@@ -78,5 +78,6 @@ export interface GameSaveData {
   questMilestones?: string[];
   /** Player-planted decorative flora; kept separate from ambient procedural plants. */
   gardenPlants?: GardenPlantPlacement[];
+  achievementIds?: string[];
   careHistory?: { id: string; action: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe' | 'plant'; timestamp: number; health: number; moisture: number; nutrients: number; pests: number; stageIndex: number }[];
 }
