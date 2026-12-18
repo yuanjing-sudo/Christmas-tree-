@@ -5,7 +5,7 @@ import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../GardenPlantingSys
 import { GardenCameraDirector } from '../GardenCameraDirector';
 import { GardenSoundscapeSystem } from '../../audio/GardenSoundscapeSystem';
 import { GardenQuestDirector } from '../GardenQuestDirector';
-import { GardenWeatherForecast } from '../GardenWeatherForecast';
+import { getGardenWeatherForecast } from '../GardenWeatherForecast';
 import { GardenEcosystemAnalytics } from '../GardenEcosystemAnalytics';
 import { TreeData, WildlifeData } from '../../types';
 
@@ -82,7 +82,7 @@ describe('expanded garden interactions', () => {
   });
 
   it('caps forecast length and produces valid time labels', () => {
-    const forecast = GardenWeatherForecast.getGardenWeatherForecast('sunny', 22.5, 8, 20);
+    const forecast = getGardenWeatherForecast('sunny', 22.5, 8, 20);
     assert.equal(forecast.length, 6);
     forecast.forEach((entry) => {
       assert.match(entry.label, /^\d{2}:00$/);
