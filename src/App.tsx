@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { GameState, GameSaveData, ToolType } from './types';
 import { StorageService, DEFAULT_SAVE } from './services/StorageService';
 import { soundManager } from './audio/SoundManager';
+import { TreeCareEngine } from './game/TreeCareEngine';
 import { TitleScreen } from './components/TitleScreen';
 import { HUD } from './components/HUD';
 import { ControlDock } from './components/ControlDock';
@@ -24,6 +25,19 @@ export default function App() {
       setSaveData(data);
     });
   }, []);
+
+  // Advance the living tree while the garden is open. The simulation uses a fixed, capped timestep.
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+    const timer = window.setInterval(() => {
+      setSaveData((prev) => ({
+        ...prev,
+        timestamp: Date.now(),
+        tree: TreeCareEngine.advance(prev.tree, 5, prev.weather),
+      }));
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [gameState]);
 
   // Auto-save periodically
   useEffect(() => {

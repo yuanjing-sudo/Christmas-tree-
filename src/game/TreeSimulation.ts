@@ -8,6 +8,7 @@ export class TreeSimulation {
   private currentStage: GrowthStage = 'seed';
   private treeMeshGroup: THREE.Group;
   private sparkleParticles!: THREE.Points;
+  private elapsed = 0;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -48,9 +49,15 @@ export class TreeSimulation {
     }
     this.sparkleParticles.visible = treeData.stage === 'mature_tree';
 
-    // Wind animation sway
-    const time = Date.now() * 0.002;
-    this.treeMeshGroup.rotation.z = Math.sin(time) * 0.012;
+
+  }
+
+  public animate(delta: number) {
+    this.elapsed += delta;
+    const sway = Math.sin(this.elapsed * 0.75) * 0.012;
+    this.treeMeshGroup.rotation.z = sway;
+    this.treeMeshGroup.rotation.x = Math.cos(this.elapsed * 0.55) * 0.006;
+    if (this.sparkleParticles.visible) this.sparkleParticles.rotation.y += delta * 0.08;
   }
 
   public rebuildTreeModel(treeData: TreeData) {

@@ -18,10 +18,10 @@ export class WorldScene {
   private timeOfDay: number = 14;
   private weather: WeatherType = 'snow';
   private frameId: number = 0;
-  private onRenderCallback?: () => void;
+  private onRenderCallback?: (delta: number) => void;
   private mountainGroup!: THREE.Group;
 
-  constructor(container: HTMLDivElement, onRender?: () => void) {
+  constructor(container: HTMLDivElement, onRender?: (delta: number) => void) {
     this.container = container;
     this.onRenderCallback = onRender;
 
@@ -300,7 +300,7 @@ export class WorldScene {
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
-    if (this.onRenderCallback) this.onRenderCallback();
+    if (this.onRenderCallback) this.onRenderCallback(delta);
   }
 
   public startLoop() {
