@@ -17,6 +17,7 @@ const sphere = (radius: number, material: THREE.Material) => new THREE.Mesh(new 
 export class GardenAnimationDirector {
   private scene: THREE.Scene;
   private elapsed = 0;
+  private motionScale = 1;
   private weather: WeatherType = 'snow';
   private hour = 14;
   private animated: Animated[] = [];
@@ -50,8 +51,10 @@ export class GardenAnimationDirector {
   private shared: THREE.Material[] = [];
   private geometries: THREE.BufferGeometry[] = [];
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, lowPower = false) {
     this.scene = scene;
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.motionScale = (reducedMotion ? 0.35 : 1) * (lowPower ? 0.72 : 1);
     this.buildButterflies();       // 1. butterfly wingbeats
     this.buildFireflies();         // 2. firefly orbit and glow
     this.buildPollen();            // 3. pollen motes
@@ -95,7 +98,7 @@ export class GardenAnimationDirector {
     const bodyMat = this.remember(mat(0x29213b));
     for (let i = 0; i < 3; i++) {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.12, 3, 5), bodyMat);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), bodyMat);
       body.rotation.x = Math.PI / 2; g.add(body);
       for (const side of [-1, 1]) {
         const wing = sphere(0.13, wingMat);
@@ -361,6 +364,7 @@ export class GardenAnimationDirector {
   }
 
   public animate(delta: number) {
+    delta *= this.motionScale;
     this.elapsed += delta;
     const t = this.elapsed;
     for (let i = this.actionParticles.length - 1; i >= 0; i--) {
