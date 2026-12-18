@@ -3,7 +3,7 @@ import { WildlifeData } from '../types';
 
 type Bird = { group: THREE.Group; left: THREE.Group; right: THREE.Group; phase: number; orbit: number; perch: THREE.Vector3 };
 type Nest = { group: THREE.Group; twigs: number; timer: number };
-type Squirrel = { group: THREE.Group; tail: THREE.Mesh; timer: number; phase: number; angle: number; stash: THREE.Group };
+type Squirrel = { group: THREE.Group; tail: THREE.Mesh; timer: number; phase: number; angle: number };
 
 export class WildlifeSimulation {
   private root = new THREE.Group();
@@ -12,7 +12,6 @@ export class WildlifeSimulation {
   private squirrels: Squirrel[] = [];
   private elapsed = 0;
   private twigMat = new THREE.MeshStandardMaterial({ color: 0x79583a, roughness: 1 });
-  private nutMat = new THREE.MeshStandardMaterial({ color: 0x9b632c, roughness: 0.9 });
 
   constructor(scene: THREE.Scene, data: WildlifeData) {
     scene.add(this.root);
@@ -63,9 +62,8 @@ export class WildlifeSimulation {
     head.position.set(0, 0.36, 0.15); group.add(head);
     const tail = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.075, 6, 10, Math.PI * 1.65), fur);
     tail.position.set(0, 0.38, -0.22); tail.rotation.x = -0.7; group.add(tail);
-    const stash = new THREE.Group(); stash.position.set(2.1, 0.37, 1.2); this.root.add(stash);
     group.position.set(2.1, 0.37, 1.2); this.root.add(group);
-    this.squirrels.push({ group, tail, timer: 4 + index, phase: 0, angle: index * 2.1, stash });
+    this.squirrels.push({ group, tail, timer: 4 + index, phase: 0, angle: index * 2.1 });
   }
 
   update(delta: number, data: WildlifeData) {
@@ -98,10 +96,7 @@ export class WildlifeSimulation {
       }
       else {
         s.group.position.set(1.2 + i * 0.3, 0.37, 1.05);
-        if (s.stash.children.length < 12 && Math.floor(this.elapsed * 2) % 3 === 0) {
-          const nut = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), this.nutMat);
-          nut.position.set((Math.random() - 0.5) * 0.28, s.stash.children.length * 0.025, (Math.random() - 0.5) * 0.24); s.stash.add(nut);
-        }
+        // Squirrels forage and pause; seeds remain attached to mature branches, never littering the soil.
       }
       if (s.phase !== 1) s.group.scale.set(1, 1, 1);
       s.tail.rotation.x = -0.7 + Math.sin(this.elapsed * 4 + i) * 0.18;
@@ -111,6 +106,6 @@ export class WildlifeSimulation {
 
   dispose() {
     this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); });
-    this.root.removeFromParent(); this.twigMat.dispose(); this.nutMat.dispose();
+    this.root.removeFromParent(); this.twigMat.dispose();
   }
 }
