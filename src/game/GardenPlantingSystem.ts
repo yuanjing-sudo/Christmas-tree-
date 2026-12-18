@@ -173,13 +173,14 @@ export class GardenPlantingSystem {
     group.rotation.y = placement.rotation;
     group.scale.setScalar(clamp(placement.scale, 0.55, 1.7));
     this.root.add(group);
-    return { group, species, phase: this.seededOffset(placement.id, 37) * TAU, sway: 0.05 + this.seededOffset(placement.id, 53) * 0.08, baseY };
+    return { group, species, phase: this.seededOffset(placement.id, 37) * TAU, sway: 0.05 + this.seededOffset(placement.id, 53) * 0.08, baseY, baseScale: clamp(placement.scale, 0.55, 1.7) };
   }
 
   private seededOffset(id: string, salt: number) {
     let value = salt;
     for (let i = 0; i < id.length; i++) value = (value * 31 + id.charCodeAt(i)) >>> 0;
-    return (Math.sin(value * 12.9898) * 43758.5453) % 1 + 0.5;
+    const result = Math.sin(value * 12.9898) * 43758.5453;
+    return result - Math.floor(result);
   }
 
   setPlants(placements: GardenPlantPlacement[]) {
@@ -197,7 +198,7 @@ export class GardenPlantingSystem {
       actor.group.rotation.x = Math.cos(this.elapsed * 0.8 + actor.phase) * sway * 0.4;
       if (actor.species === 'holly' || actor.species === 'juniper') {
         const pulse = 1 + Math.sin(this.elapsed * 0.6 + actor.phase) * 0.008;
-        actor.group.scale.multiplyScalar(pulse);
+        actor.group.scale.setScalar(actor.baseScale * pulse);
       }
     });
   }
