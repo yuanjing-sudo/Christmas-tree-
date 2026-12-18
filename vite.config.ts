@@ -38,7 +38,7 @@ export default defineConfig(() => {
       rollupOptions: {
         external: [
           '@google/genai', 'openai', '@mediapipe/tasks-vision', '@mediapipe/tasks-audio',
-          '@sparkjsdev/spark', '@litertjs/core', 'lit', 'three-mesh-bvh', 'three-pathfinding',
+          '@sparkjsdev/spark', '@litertjs/core', 'three-mesh-bvh', 'three-pathfinding',
         ],
       },
     },
