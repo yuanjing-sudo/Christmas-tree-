@@ -58,6 +58,7 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
   const cached = textureCache.get(key);
   if (cached) return cached;
   const base = unpack(palette.base), light = unpack(palette.light), dark = unpack(palette.dark);
+  const snowShadow = unpack(0x9fb8d2), snowPowder = unpack(0xf5f8ff), snowSunlit = unpack(0xffffff);
   const color = new Uint8Array(SIZE * SIZE * 4);
   const normal = new Uint8Array(SIZE * SIZE * 4);
   const rough = new Uint8Array(SIZE * SIZE * 4);
@@ -93,13 +94,12 @@ function buildSet(kind: string, palette: Palette, seed: number): TextureSet {
       const variation = (relief - 0.5) * (kind === 'bark' ? 72 : kind === 'needle' ? 48 : 28);
       const cracks = kind === 'bark' && hash(Math.floor(x / 3), Math.floor(y / 5), seed + 31) > 0.965 ? -34 : 0;
       if (kind === 'snow') {
-        const blueShadow = unpack(0x9fb8d2), powderWhite = unpack(0xf5f8ff), sunlitWhite = unpack(0xffffff);
         const driftBlend = THREE.MathUtils.clamp((relief - 0.18) * 1.42, 0, 1);
         const facet = Math.pow(Math.max(0, Math.cos((u * 13 + v * 9 + fine * 0.7) * Math.PI)), 10);
         const sparkle = hash(x, y, seed + 83) > 0.994 ? 0.16 : 0;
         for (let channel = 0; channel < 3; channel++) {
-          const shadowToPowder = THREE.MathUtils.lerp(blueShadow[channel], powderWhite[channel], driftBlend);
-          const snowTone = THREE.MathUtils.lerp(shadowToPowder, sunlitWhite[channel], THREE.MathUtils.clamp(facet * 0.32 + sparkle, 0, 0.42));
+          const shadowToPowder = THREE.MathUtils.lerp(snowShadow[channel], snowPowder[channel], driftBlend);
+          const snowTone = THREE.MathUtils.lerp(shadowToPowder, snowSunlit[channel], THREE.MathUtils.clamp(facet * 0.32 + sparkle, 0, 0.42));
           color[p + channel] = clamp(snowTone + (grain - 0.5) * 5);
         }
         rough[p] = clamp(166 + fine * 68 - facet * 30);
