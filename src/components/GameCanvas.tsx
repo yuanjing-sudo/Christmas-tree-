@@ -111,6 +111,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
     });
     worldRef.current = world;
+    const lowPower = world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches;
     const cameraDirector = new GardenCameraDirector(world.camera, world.controls, world.isSoftwareGl);
     const photoMode = new GardenPhotoMode(world.renderer, world.scene, world.camera);
     const soundscape = new GardenSoundscapeSystem({ masterVolume: lowPower ? 0.22 : 0.32, lowPower });
@@ -120,7 +121,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     cameraDirectorRef.current = cameraDirector;
     cameraDirector.setTreeHeight(saveData.tree.height);
 
-    const lowPower = world.isSoftwareGl || window.matchMedia('(max-width: 700px)').matches;
     const quality = new SceneQualityController(world.renderer, { lowPower });
     qualityRef.current = quality;
     const treeSim = new TreeSimulation(world.scene, lowPower);
