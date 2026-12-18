@@ -215,10 +215,12 @@ describe('garden achievements and care history', () => {
   });
 
   it('restores previously unlocked achievements without rewarding them again', () => {
-    const director = new GardenAchievementDirector(['first-water']);
     const wildlife: WildlifeData = { birdsCount: 0, squirrelsCount: 0, nestsCount: 0, squirrelHomesCount: 0, ecosystemHealth: 30 };
     const history = [createCareHistoryEntry('water', makeTree(), 1000)];
-    const result = director.evaluate(makeTree(), wildlife, [], history, 10);
+    const firstDirector = new GardenAchievementDirector();
+    const firstResult = firstDirector.evaluate(makeTree(), wildlife, [], history, 10);
+    const restored = new GardenAchievementDirector(firstResult.unlockedIds);
+    const result = restored.evaluate(makeTree(), wildlife, [], history, 10);
     assert.equal(result.newlyUnlocked.length, 0);
     assert.ok(result.unlockedIds.includes('first-water'));
   });
