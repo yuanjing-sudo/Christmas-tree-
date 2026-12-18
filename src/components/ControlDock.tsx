@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2, ImageDown } from 'lucide-react';
+import { Droplets, Sparkles, Scissors, Shield, Gift, Sun, Package, Trees, ChevronUp, ChevronDown, BookOpen, Camera, Flower2, ImageDown, Music2 } from 'lucide-react';
 import { ToolType, GardenPlantSpecies } from '../types';
 import { GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 
@@ -14,6 +14,8 @@ interface ControlDockProps {
   plantSpecies: GardenPlantSpecies;
   onSelectPlantSpecies: (species: GardenPlantSpecies) => void;
   onCapturePhoto: () => void;
+  ambienceEnabled: boolean;
+  onToggleAmbience: () => void;
 }
 
 export const ControlDock: React.FC<ControlDockProps> = ({
@@ -27,6 +29,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   plantSpecies,
   onSelectPlantSpecies,
   onCapturePhoto,
+  ambienceEnabled,
+  onToggleAmbience,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -155,6 +159,16 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         >
           <ImageDown className="w-5 h-5 text-emerald-300" />
           <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Photo</span>
+        </button>
+
+        <button
+          onClick={onToggleAmbience}
+          aria-label={ambienceEnabled ? "Turn garden ambience off" : "Turn garden ambience on"}
+          className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all cursor-pointer ${ambienceEnabled ? 'bg-emerald-900/70 text-emerald-100' : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+          title="Natural Ambience"
+        >
+          <Music2 className="w-5 h-5 text-emerald-300" />
+          <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">Ambience</span>
         </button>
       </div>
     </div>
