@@ -19,7 +19,7 @@ export class DecorationSimulation {
       const group = this.makeOrnament(orn.type);
       group.position.set(orn.position.x, orn.position.y, orn.position.z);
       group.rotation.y = Math.atan2(orn.position.x, orn.position.z);
-      group.userData.branchId = orn.branchId; group.userData.ornamentId = orn.id;
+      group.userData.branchId = orn.branchId; group.userData.ornamentId = orn.id; group.userData.type = orn.type;
       this.decorationGroup.add(group);
       this.ornamentGroups.push(group);
     });
@@ -66,7 +66,7 @@ export class DecorationSimulation {
       ornament.rotation.z = Math.sin(time * 1.25 + i * 1.7) * 0.055;
       ornament.rotation.x = Math.cos(time * 0.9 + i) * 0.035;
       if (ornament.userData.branchId && ornament.children.length) {
-        const isTopper = ornament.userData.ornamentId && ornament.children.some((child) => child.geometry instanceof THREE.OctahedronGeometry);
+        const isTopper = ornament.userData.type === 'star_topper';
         if (isTopper) {
           const pulse = 1 + Math.sin(time * 2.6) * 0.07;
           ornament.scale.setScalar(pulse);
