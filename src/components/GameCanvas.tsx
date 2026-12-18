@@ -24,6 +24,7 @@ import { GroundWildlifeSimulation } from '../game/GroundWildlifeSimulation';
 import { GardenCameraDirector, CameraPreset } from '../game/GardenCameraDirector';
 import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 import { GardenSoilEcologySystem } from '../game/GardenSoilEcologySystem';
+import { GardenPollinationSystem } from '../game/GardenPollinationSystem';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -59,6 +60,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const cameraDirectorRef = useRef<GardenCameraDirector | null>(null);
   const plantingRef = useRef<GardenPlantingSystem | null>(null);
   const soilEcologyRef = useRef<GardenSoilEcologySystem | null>(null);
+  const pollinationRef = useRef<GardenPollinationSystem | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const onGardenActionRef = useRef(onGardenAction);
@@ -94,6 +96,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       cameraDirectorRef.current?.update(delta);
       plantingRef.current?.animate(delta, world.getWindStrength());
       soilEcologyRef.current?.animate(delta);
+      pollinationRef.current?.setWind(world.getWindStrength());
+      pollinationRef.current?.animate(delta);
       gardenDetailRef.current?.setWind(world.getWindStrength());
       atmosphereRef.current?.setWindStrength(world.getWindStrength());
       wildlifeDetailRef.current?.setWind(world.getWindStrength());
@@ -114,6 +118,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     soilEcologyRef.current = soilEcology;
     soilEcology.setMoisture(saveData.tree.moisture / 100);
     soilEcology.setNutrients((saveData.tree.nutrients.nitrogen + saveData.tree.nutrients.phosphorus + saveData.tree.nutrients.potassium) / 300);
+    const pollination = new GardenPollinationSystem(world.scene, lowPower);
+    pollinationRef.current = pollination;
+    pollination.setPlants(saveData.gardenPlants ?? []);
+    pollination.setEnvironment(saveData.weather, saveData.timeOfDay, world.getWindStrength());
     const planting = new GardenPlantingSystem(world.scene, lowPower);
     plantingRef.current = planting;
     planting.setPlants(saveData.gardenPlants ?? []);
@@ -297,6 +305,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       groundWildlife.dispose();
       cameraDirector.dispose();
       planting.dispose();
+      pollination.dispose();
       soilEcology.dispose();
       decoSim.dispose();
       careEffects.dispose();
@@ -329,6 +338,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       groundWildlifeRef.current = null;
       cameraDirectorRef.current = null;
       plantingRef.current = null;
+      pollinationRef.current = null;
       soilEcologyRef.current = null;
       world.stopLoop();
       worldRef.current = null;
@@ -350,6 +360,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     phenologyRef.current?.setWeather(saveData.weather);
     forestFloorRef.current?.setTime(saveData.timeOfDay);
     microclimateRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
+    pollinationRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
     groundWildlifeRef.current?.setEnvironment(saveData.weather, saveData.timeOfDay);
     phenologyRef.current?.setWeather(saveData.weather);
     trunkRef.current?.setWeather(saveData.weather);
@@ -381,6 +392,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
   useEffect(() => {
     plantingRef.current?.setPlants(saveData.gardenPlants ?? []);
+    pollinationRef.current?.setPlants(saveData.gardenPlants ?? []);
   }, [saveData.gardenPlants]);
 
   useEffect(() => {
