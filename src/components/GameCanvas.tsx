@@ -22,7 +22,7 @@ import { TrunkAnatomySystem } from '../game/TrunkAnatomySystem';
 import { GardenMicroclimateSystem } from '../game/GardenMicroclimateSystem';
 import { GroundWildlifeSimulation } from '../game/GroundWildlifeSimulation';
 import { GardenCameraDirector, CameraPreset } from '../game/GardenCameraDirector';
-import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
+import { GardenPlantingSystem } from '../game/GardenPlantingSystem';
 import { GardenSoilEcologySystem } from '../game/GardenSoilEcologySystem';
 import { GardenPollinationSystem } from '../game/GardenPollinationSystem';
 import { GardenPhotoMode } from '../game/GardenPhotoMode';
