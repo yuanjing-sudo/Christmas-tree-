@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { GameState, GameSaveData, ToolType } from './types';
 import { StorageService, DEFAULT_SAVE } from './services/StorageService';
 import { soundManager } from './audio/SoundManager';
+import { TreeCareEngine } from './game/TreeCareEngine';
+import { startXRExperience } from './game/XRExperience';
 import { TitleScreen } from './components/TitleScreen';
 import { HUD } from './components/HUD';
 import { ControlDock } from './components/ControlDock';
@@ -15,6 +17,7 @@ export default function App() {
   const [saveData, setSaveData] = useState<GameSaveData>(DEFAULT_SAVE);
   const [activeTool, setActiveTool] = useState<ToolType>('water');
   const [muted, setMuted] = useState(false);
+  const [xrStatus, setXrStatus] = useState<'idle' | 'starting' | 'ready' | 'error'>('idle');
 
   // Active modals
   const [activeModal, setActiveModal] = useState<'none' | 'tree' | 'wildlife' | 'inventory'>('none');
@@ -25,6 +28,21 @@ export default function App() {
     });
   }, []);
 
+  // Advance the living tree while the garden is open. The simulation uses a fixed, capped timestep.
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+    const timer = window.setInterval(() => {
+      setSaveData((prev) => ({
+        ...prev,
+        timestamp: Date.now(),
+        tree: TreeCareEngine.advance(prev.tree, 5, prev.weather),
+        timeOfDay: (prev.timeOfDay + 1 / 24) % 24,
+        weather: (['snow', 'sunny', 'windy', 'frost'] as const)[Math.floor(Date.now() / 180000) % 4],
+      }));
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [gameState]);
+
   // Auto-save periodically
   useEffect(() => {
     const timer = setInterval(() => {
@@ -32,6 +50,13 @@ export default function App() {
     }, 10000);
     return () => clearInterval(timer);
   }, [saveData]);
+
+  const handleEnterXR = async () => {
+    if (xrStatus === 'starting' || xrStatus === 'ready') return;
+    setXrStatus('starting');
+    try { await startXRExperience(saveData); setXrStatus('ready'); }
+    catch (error) { console.error('XR Blocks could not start:', error); setXrStatus('error'); }
+  };
 
   const handleToggleMute = () => {
     const newMuted = !muted;
@@ -64,6 +89,8 @@ export default function App() {
             xp={saveData.xp}
             muted={muted}
             onToggleMute={handleToggleMute}
+            onEnterXR={handleEnterXR}
+            xrStatus={xrStatus}
           />
 
           <ControlDock

@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #07111a;
+}
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; min-width: 320px; height: 100%; min-height: 100%; margin: 0; overflow: hidden; }
+button { -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid #a7f3d0; outline-offset: 3px; }
+::selection { background: rgba(110, 231, 183, .28); }
+canvas { display: block; touch-action: none; }
+
+@media (max-width: 700px) {
+  html, body, #root { min-height: 100dvh; height: 100dvh; }
+  button { min-height: 42px; }
+  canvas { touch-action: none; }
+}
+@supports (padding: env(safe-area-inset-bottom)) {
+  .safe-area-bottom { padding-bottom: env(safe-area-inset-bottom); }
+}

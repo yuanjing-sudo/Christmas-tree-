@@ -30,7 +30,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   ];
 
   return (
-    <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">
+    <div className="absolute bottom-2 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none safe-area-bottom">
       {/* Collapse Toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
@@ -42,7 +42,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
       {/* Dock Body */}
       <div
-        className={`pointer-events-auto transition-all duration-300 ease-in-out bg-slate-900/85 backdrop-blur-xl p-3 rounded-2xl border border-slate-800 shadow-2xl flex items-center gap-2 md:gap-3 flex-wrap justify-center ${
+        className={`pointer-events-auto transition-all duration-300 ease-in-out bg-slate-900/85 backdrop-blur-xl p-2 sm:p-3 rounded-2xl border border-slate-800 shadow-2xl flex items-center gap-2 md:gap-3 flex-nowrap justify-start sm:justify-center max-w-[calc(100vw-1rem)] overflow-x-auto overscroll-x-contain ${
           collapsed ? 'opacity-0 translate-y-10 pointer-events-none h-0 p-0 overflow-hidden' : 'opacity-100 translate-y-0'
         }`}
       >
@@ -52,7 +52,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
             <button
               key={tool.id}
               onClick={() => onSelectTool(tool.id)}
-              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+              className={`flex flex-col items-center gap-1 px-3 py-3 sm:py-2 rounded-xl transition-all cursor-pointer min-w-[68px] touch-manipulation ${
                 isActive
                   ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/50 scale-105'
                   : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white'

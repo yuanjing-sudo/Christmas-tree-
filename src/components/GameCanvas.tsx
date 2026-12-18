@@ -6,6 +6,7 @@ import { WildlifeSimulation } from '../game/WildlifeSimulation';
 import { DecorationSimulation } from '../game/DecorationSimulation';
 import { GameSaveData, ToolType, WeatherType } from '../types';
 import { soundManager } from '../audio/SoundManager';
+import { TreeCareEngine } from '../game/TreeCareEngine';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -19,13 +20,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const treeSimRef = useRef<TreeSimulation | null>(null);
   const wildlifeSimRef = useRef<WildlifeSimulation | null>(null);
   const decoSimRef = useRef<DecorationSimulation | null>(null);
+  const activeToolRef = useRef(activeTool);
+  const onUpdateSaveRef = useRef(onUpdateSave);
+  const wildlifeDataRef = useRef(saveData.wildlife);
+  activeToolRef.current = activeTool;
+  onUpdateSaveRef.current = onUpdateSave;
+  wildlifeDataRef.current = saveData.wildlife;
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     const container = containerRef.current;
-    const world = new WorldScene(container, () => {
+    const world = new WorldScene(container, (delta) => {
       decoSimRef.current?.animateLights();
+      wildlifeSimRef.current?.update(delta, wildlifeDataRef.current);
+      treeSimRef.current?.animate(delta, world.getWindStrength());
     });
     worldRef.current = world;
 
@@ -33,10 +42,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     treeSimRef.current = treeSim;
     treeSim.updateTree(saveData.tree);
 
-    const wildlifeSim = new WildlifeSimulation(world.scene);
+    const wildlifeSim = new WildlifeSimulation(world.scene, saveData.wildlife);
     wildlifeSimRef.current = wildlifeSim;
 
-    const decoSim = new DecorationSimulation(world.scene);
+    const decoSim = new DecorationSimulation(world.scene, treeSim.getDecorationAnchor());
     decoSimRef.current = decoSim;
     decoSim.updateOrnaments(saveData.ornaments);
     decoSim.updateLights(saveData.lightsEnabled, saveData.lightPattern);
@@ -59,84 +68,55 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       if (intersects.length > 0) {
         const point = intersects[0].point;
 
-        if (activeTool === 'water') {
+        if (activeToolRef.current === 'water') {
           soundManager.playWaterSound();
-          onUpdateSave((prev) => {
-            const newMoisture = Math.min(100, prev.tree.moisture + 20);
-            const newHealth = Math.min(100, prev.tree.health + 5);
-            const newProgress = Math.min(100, prev.tree.growthProgress + 10);
-            let newStage = prev.tree.stage;
-
-            // Stage progression logic
-            if (newProgress >= 100) {
-              if (newStage === 'seed') newStage = 'germination';
-              else if (newStage === 'germination') newStage = 'seedling';
-              else if (newStage === 'seedling') newStage = 'young_tree';
-              else if (newStage === 'young_tree') newStage = 'mature_tree';
-            }
-
-            return {
-              ...prev,
-              xp: prev.xp + 15,
-              tree: {
-                ...prev.tree,
-                moisture: newMoisture,
-                health: newHealth,
-                growthProgress: newProgress >= 100 ? 0 : newProgress,
-                stage: newStage,
-              },
-            };
-          });
-        } else if (activeTool === 'ornament' || activeTool === 'light') {
+          onUpdateSaveRef.current((prev) => ({
+            ...prev,
+            xp: prev.xp + 15,
+            tree: TreeCareEngine.water(prev.tree),
+          }));
+        } else if (activeToolRef.current === 'ornament' || activeToolRef.current === 'light') {
           soundManager.playChime(880, 0.4);
           // Place ornament at clicked branch position
-          onUpdateSave((prev) => {
-            const types: ('red_bauble' | 'gold_bauble' | 'silver_bauble' | 'blue_bauble' | 'bell' | 'star_topper')[] = [
-              'red_bauble',
-              'gold_bauble',
-              'silver_bauble',
-              'blue_bauble',
-              'bell',
+          onUpdateSaveRef.current((prev) => {
+            const types: ('red_bauble' | 'gold_bauble' | 'silver_bauble' | 'blue_bauble' | 'bell' | 'candy_cane' | 'snowflake' | 'present' | 'star_topper')[] = [
+              'red_bauble', 'gold_bauble', 'silver_bauble', 'blue_bauble', 'bell', 'candy_cane', 'snowflake', 'present',
             ];
-            const randomType = activeTool === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * types.length)];
+            const randomType = activeToolRef.current === 'light' ? 'gold_bauble' : types[Math.floor(Math.random() * types.length)];
             const newOrnament = {
               id: 'orn_' + Date.now(),
               type: randomType,
-              branchId: 'branch_' + Math.floor(Math.random() * 10),
+              branchId: 'branch_' + Math.floor(point.y) + '_' + Math.round((Math.atan2(point.z, point.x) + Math.PI) / (Math.PI / 4)),
               position: { x: point.x, y: Math.max(1.0, point.y), z: point.z },
             };
             const updatedOrnaments = [...prev.ornaments, newOrnament];
-            decoSim.updateOrnaments(updatedOrnaments);
             return {
               ...prev,
               xp: prev.xp + 25,
               ornaments: updatedOrnaments,
-              lightsEnabled: activeTool === 'light' ? true : prev.lightsEnabled,
+              lightsEnabled: activeToolRef.current === 'light' ? true : prev.lightsEnabled,
             };
           });
-        } else if (activeTool === 'fertilizer') {
+        } else if (activeToolRef.current === 'fertilizer') {
           soundManager.playChime(659.25, 0.3);
-          onUpdateSave((prev) => ({
+          onUpdateSaveRef.current((prev) => ({
             ...prev,
             xp: prev.xp + 20,
-            tree: {
-              ...prev.tree,
-              nutrients: {
-                nitrogen: Math.min(100, prev.tree.nutrients.nitrogen + 25),
-                phosphorus: Math.min(100, prev.tree.nutrients.phosphorus + 25),
-                potassium: Math.min(100, prev.tree.nutrients.potassium + 25),
-              },
-            },
+            tree: TreeCareEngine.fertilize(prev.tree),
           }));
-        } else if (activeTool === 'prune') {
+        } else if (activeToolRef.current === 'prune') {
           soundManager.playSnip();
-          onUpdateSave((prev) => ({
+          onUpdateSaveRef.current((prev) => ({
             ...prev,
             xp: prev.xp + 10,
-            tree: {
-              ...prev.tree,
-              health: Math.min(100, prev.tree.health + 10),
-            },
+            tree: TreeCareEngine.prune(prev.tree),
+          }));
+        } else if (activeToolRef.current === 'pest') {
+          soundManager.playChime(520, 0.25);
+          onUpdateSaveRef.current((prev) => ({
+            ...prev,
+            xp: prev.xp + 12,
+            tree: TreeCareEngine.treatPests(prev.tree),
           }));
         }
       }
@@ -146,23 +126,26 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
 
     return () => {
       container.removeEventListener('click', handleClick);
+      wildlifeSim.dispose();
+      decoSim.dispose();
       world.stopLoop();
       worldRef.current = null;
     };
   }, []);
 
-  // Update simulation when saveData changes
+  // Keep each scene subsystem in sync without rebuilding ornaments/lights on every care tick.
   useEffect(() => {
-    if (treeSimRef.current) {
-      treeSimRef.current.updateTree(saveData.tree);
-    }
-    if (worldRef.current) {
-      worldRef.current.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
-    }
-    if (decoSimRef.current) {
-      decoSimRef.current.updateLights(saveData.lightsEnabled, saveData.lightPattern);
-    }
-  }, [saveData]);
+    treeSimRef.current?.updateTree(saveData.tree);
+    worldRef.current?.updateTimeAndWeather(saveData.timeOfDay, saveData.weather);
+  }, [saveData.tree, saveData.timeOfDay, saveData.weather]);
+
+  useEffect(() => {
+    decoSimRef.current?.updateOrnaments(saveData.ornaments);
+  }, [saveData.ornaments]);
+
+  useEffect(() => {
+    decoSimRef.current?.updateLights(saveData.lightsEnabled, saveData.lightPattern);
+  }, [saveData.lightsEnabled, saveData.lightPattern]);
 
   return <div ref={containerRef} className="absolute inset-0 w-full h-full overflow-hidden" />;
 };

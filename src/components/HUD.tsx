@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Sun, CloudSnow, Wind, Droplets, Shield, Volume2, VolumeX, Award } from 'lucide-react';
+import { Sparkles, Sun, CloudSnow, Wind, Droplets, Shield, Volume2, VolumeX, Award, Glasses } from 'lucide-react';
 import { TreeData, WeatherType } from '../types';
 
 interface HUDProps {
@@ -9,9 +9,11 @@ interface HUDProps {
   xp: number;
   muted: boolean;
   onToggleMute: () => void;
+  onEnterXR: () => void;
+  xrStatus: 'idle' | 'starting' | 'ready' | 'error';
 }
 
-export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, onToggleMute }) => {
+export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, onToggleMute, onEnterXR, xrStatus }) => {
   const formatTime = (time: number) => {
     const hours = Math.floor(time);
     const mins = Math.floor((time - hours) * 60);
@@ -64,6 +66,10 @@ export const HUD: React.FC<HUDProps> = ({ tree, timeOfDay, weather, xp, muted, o
 
       {/* Zone 3: Audio toggle */}
       <div className="flex items-center gap-2 pointer-events-auto">
+        <button onClick={onEnterXR} disabled={xrStatus === 'starting' || xrStatus === 'ready'} className="flex items-center gap-2 px-3 py-2.5 bg-emerald-700/90 hover:bg-emerald-600 disabled:opacity-70 text-white rounded-xl border border-emerald-500/40 shadow-lg transition-colors cursor-pointer text-xs font-semibold" title="Open immersive XR garden">
+          <Glasses className="w-4 h-4" />
+          <span className="hidden sm:inline">{xrStatus === 'starting' ? 'Starting XR…' : xrStatus === 'ready' ? 'XR Ready' : xrStatus === 'error' ? 'Retry XR' : 'Enter XR'}</span>
+        </button>
         <button
           onClick={onToggleMute}
           className="p-2.5 bg-slate-900/80 backdrop-blur-md hover:bg-slate-800 text-slate-300 rounded-xl border border-slate-800 shadow-lg transition-colors cursor-pointer"

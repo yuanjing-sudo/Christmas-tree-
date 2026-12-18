@@ -18,10 +18,16 @@ export class WorldScene {
   private timeOfDay: number = 14;
   private weather: WeatherType = 'snow';
   private frameId: number = 0;
-  private onRenderCallback?: () => void;
+  private onRenderCallback?: (delta: number) => void;
   private mountainGroup!: THREE.Group;
+  private snowCover!: THREE.InstancedMesh;
+  private nightStars!: THREE.Points;
+  private snowPositions: THREE.Vector3[] = [];
+  private snowCoverAmount = 0.12;
+  private windStrength = 0.18;
+  private elapsed = 0;
 
-  constructor(container: HTMLDivElement, onRender?: () => void) {
+  constructor(container: HTMLDivElement, onRender?: (delta: number) => void) {
     this.container = container;
     this.onRenderCallback = onRender;
 
@@ -57,11 +63,13 @@ export class WorldScene {
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
     });
-    this.renderer.setSize(container.clientWidth, container.clientHeight);
+    this.renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    const mobile = window.matchMedia('(max-width: 700px)').matches;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, mobile ? 1.35 : 1.8));
+    if (mobile) this.renderer.shadowMap.enabled = false;
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -78,6 +86,11 @@ export class WorldScene {
     this.controls.maxPolarAngle = Math.PI / 2 - 0.01;
     this.controls.minDistance = 2.5;
     this.controls.maxDistance = 35;
+    this.controls.enablePan = false;
+    this.controls.rotateSpeed = 0.72;
+    this.controls.zoomSpeed = 0.8;
+    this.controls.touches.ONE = THREE.TOUCH.ROTATE;
+    this.controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
     this.controls.target.set(0, 2.0, 0);
 
     // Lighting
@@ -88,6 +101,8 @@ export class WorldScene {
 
     // Snow particles
     this.setupSnowParticles();
+    this.setupSnowCover();
+    this.setupNightStars();
 
     window.addEventListener('resize', this.onWindowResize);
   }
@@ -250,47 +265,78 @@ export class WorldScene {
     this.scene.add(this.snowParticles);
   }
 
-  public updateTimeAndWeather(timeOfDay: number, weather: WeatherType) {
-    this.timeOfDay = timeOfDay;
-    this.weather = weather;
-
-    if (timeOfDay >= 6 && timeOfDay < 18) {
-      const progress = (timeOfDay - 6) / 12;
-      const angle = progress * Math.PI;
-      this.directionalLight.position.set(
-        Math.cos(angle) * 25,
-        Math.sin(angle) * 30 + 3,
-        15
-      );
-      this.directionalLight.intensity = Math.sin(angle) * 1.4 + 0.25;
-
-      const skyCol = new THREE.Color().lerpColors(
-        new THREE.Color(0xf2c49b), // sunrise
-        new THREE.Color(0xc6d8e8), // midday
-        Math.sin(angle)
-      );
-      this.scene.background = skyCol;
-      if (this.scene.fog) this.scene.fog.color = skyCol;
-      this.hemiLight.intensity = 0.65;
-    } else {
-      this.directionalLight.position.set(10, 20, -15);
-      this.directionalLight.intensity = 0.35;
-      const nightCol = new THREE.Color(0x0a1124);
-      this.scene.background = nightCol;
-      if (this.scene.fog) this.scene.fog.color = nightCol;
-      this.hemiLight.intensity = 0.2;
+  private setupSnowCover() {
+    const count = 110;
+    this.snowCover = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.18, 6, 4),
+      new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 1 }),
+      count,
+    );
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.399, radius = 0.4 + Math.sqrt((i + 1) / count) * 2.7;
+      const position = new THREE.Vector3(Math.cos(angle) * radius, 0.36, Math.sin(angle) * radius);
+      this.snowPositions.push(position);
+      dummy.position.copy(position); dummy.scale.setScalar(0.02 + this.snowCoverAmount * 0.1);
+      dummy.updateMatrix(); this.snowCover.setMatrixAt(i, dummy.matrix);
     }
+    this.scene.add(this.snowCover);
+  }
 
-    this.snowParticles.visible = weather === 'snow';
+  private setupNightStars() {
+    const count = 420, positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2, radius = 35 + Math.random() * 50;
+      positions[i * 3] = Math.cos(angle) * radius;
+      positions[i * 3 + 1] = 10 + Math.random() * 35;
+      positions[i * 3 + 2] = Math.sin(angle) * radius;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.nightStars = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xe6efff, size: 0.12, transparent: true, opacity: 0.85 }));
+    this.nightStars.visible = false; this.scene.add(this.nightStars);
+  }
+
+  public getWindStrength() { return this.windStrength; }
+
+  public updateTimeAndWeather(timeOfDay: number, weather: WeatherType) {
+    this.timeOfDay = timeOfDay; this.weather = weather;
+    this.windStrength = weather === 'windy' ? 0.95 : weather === 'frost' ? 0.42 : weather === 'snow' ? 0.55 : 0.18;
+    const hour = ((timeOfDay % 24) + 24) % 24;
+    const daylight = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI));
+    const sunrise = Math.max(0, 1 - Math.abs(hour - 6.5) / 2.2);
+    const sunset = Math.max(0, 1 - Math.abs(hour - 17.5) / 2.4);
+    const sky = new THREE.Color(0x0b1730);
+    sky.lerp(new THREE.Color(0xc6dbea), daylight);
+    sky.lerp(new THREE.Color(0xf3b98c), Math.max(sunrise, sunset) * 0.42);
+    this.scene.background = sky;
+    if (this.scene.fog) this.scene.fog.color.copy(sky);
+    this.directionalLight.position.set(Math.cos((hour / 24) * Math.PI * 2) * 25, 5 + daylight * 28, 15);
+    this.directionalLight.intensity = 0.16 + daylight * 1.35;
+    this.directionalLight.color.set(weather === 'frost' ? 0xdceaff : 0xfff1dc);
+    this.hemiLight.intensity = 0.18 + daylight * 0.58;
+    this.snowParticles.visible = weather === 'snow' || weather === 'frost';
+    this.nightStars.visible = daylight < 0.12;
   }
 
   public animate(delta: number) {
+    this.elapsed += delta;
+    if (this.weather === 'snow' || this.weather === 'frost') this.snowCoverAmount = Math.min(1, this.snowCoverAmount + delta * (this.weather === 'snow' ? 0.0022 : 0.0007));
+    else if (this.weather === 'sunny') this.snowCoverAmount = Math.max(0.05, this.snowCoverAmount - delta * 0.0012);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < this.snowPositions.length; i++) {
+      dummy.position.copy(this.snowPositions[i]);
+      const size = 0.02 + this.snowCoverAmount * 0.13;
+      dummy.scale.set(size * (0.7 + (i % 5) * 0.1), size * 0.35, size * (0.7 + (i % 7) * 0.06));
+      dummy.updateMatrix(); this.snowCover.setMatrixAt(i, dummy.matrix);
+    }
+    this.snowCover.instanceMatrix.needsUpdate = true;
     if (this.snowParticles.visible) {
       const posAttr = this.snowGeometry.attributes.position;
       const array = posAttr.array as Float32Array;
       for (let i = 1; i < array.length; i += 3) {
         array[i] -= delta * 3.5;
-        array[i - 1] += Math.sin(Date.now() * 0.002 + i) * 0.012;
+        array[i - 1] += Math.sin(this.elapsed * 1.5 + i) * 0.012 + this.windStrength * delta * 0.9;
         if (array[i] < 0) {
           array[i] = 35;
         }
@@ -300,7 +346,7 @@ export class WorldScene {
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
-    if (this.onRenderCallback) this.onRenderCallback();
+    if (this.onRenderCallback) this.onRenderCallback(delta);
   }
 
   public startLoop() {
@@ -317,13 +363,24 @@ export class WorldScene {
   public stopLoop() {
     if (this.frameId) cancelAnimationFrame(this.frameId);
     window.removeEventListener('resize', this.onWindowResize);
+    this.controls.dispose();
+    this.scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.material) {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => material.dispose());
+      }
+    });
+    this.scene.environment?.dispose();
     this.renderer.dispose();
+    this.renderer.domElement.remove();
   }
 
   private onWindowResize = () => {
     if (!this.container) return;
-    const width = this.container.clientWidth;
-    const height = this.container.clientHeight;
+    const width = Math.max(1, this.container.clientWidth);
+    const height = Math.max(1, this.container.clientHeight);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);

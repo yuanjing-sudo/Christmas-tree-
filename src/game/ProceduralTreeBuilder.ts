@@ -1,79 +1,117 @@
 import * as THREE from 'three';
-import { GrowthStage, TreeData } from '../types';
-import { VoxelEngine } from './VoxelEngine';
-
-export interface BranchNode {
-  id: string;
-  start: THREE.Vector3;
-  end: THREE.Vector3;
-  radius: number;
-  level: number;
-  children: BranchNode[];
-}
+import { TreeData } from '../types';
+import { VoxelEngine, VoxelData } from './VoxelEngine';
 
 export class ProceduralTreeBuilder {
-  public static generateTreeGroup(treeData: TreeData): THREE.Group {
+  static generateTreeGroup(treeData: TreeData): THREE.Group {
     const group = new THREE.Group();
-
-    if (treeData.stage === 'seed') {
-      const voxels = VoxelEngine.generatePineNeedleCluster(0, 0.35, 0, 120, 0x3d2314);
-      group.add(VoxelEngine.createInstancedVoxelMesh(voxels));
+    const stage = Math.max(0, Math.min(30, treeData.stageIndex ?? fallbackStageIndex(treeData.stage)));
+    const height = Math.max(0.2, treeData.height || 0.2);
+    if (stage === 0) {
+      group.add(VoxelEngine.createInstancedVoxelMesh(VoxelEngine.generatePineNeedleCluster(0, 0.16, 0, 64, 0x6b4428)));
       return group;
     }
-
-    if (treeData.stage === 'germination') {
-      const voxels = [
-        ...VoxelEngine.generatePineNeedleCluster(0, 0.5, 0, 200, 0x228b22),
-        ...VoxelEngine.generatePineNeedleCluster(0, 0.1, 0, 150, 0x4a3219),
-      ];
-      group.add(VoxelEngine.createInstancedVoxelMesh(voxels));
+    if (stage === 1) {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, height, 6), new THREE.MeshStandardMaterial({ color: 0x4d9b54, roughness: 0.86 }));
+      stem.position.y = height / 2; stem.rotation.z = -0.12; group.add(stem);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 6), new THREE.MeshStandardMaterial({ color: 0x78c86c }));
+      tip.position.set(-0.035, height, 0); group.add(tip);
       return group;
     }
-
-    // For seedling, young tree, and mature tree, construct multi-tier procedural branching and thousands of voxel needles
-    const trunkHeight = treeData.stage === 'seedling' ? 1.5 : treeData.stage === 'young_tree' ? 3.5 : 6.0;
-    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.4, trunkHeight, 10);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3219, roughness: 0.9 });
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-    trunk.position.y = trunkHeight / 2;
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    // Generate thousands of voxel needle clusters across tiers
-    const tiers = treeData.stage === 'seedling' ? 4 : treeData.stage === 'young_tree' ? 7 : 12;
-    const totalVoxels = [];
-
-    for (let i = 0; i < tiers; i++) {
-      const tierHeight = (trunkHeight / tiers) * i + 1.0;
-      const tierRadius = Math.max(0.3, (2.8 - (i / tiers) * 2.2));
-      const clusterCount = treeData.stage === 'mature_tree' ? 800 : 300;
-      const tierVoxels = VoxelEngine.generatePineNeedleCluster(0, tierHeight, 0, clusterCount, 0x143822);
-      totalVoxels.push(...tierVoxels);
-
-      // Snow on tier
-      const snowVoxels = VoxelEngine.generatePineNeedleCluster(0, tierHeight + 0.15, 0, Math.floor(clusterCount * 0.3), 0xffffff);
-      totalVoxels.push(...snowVoxels);
-    }
-
-    group.add(VoxelEngine.createInstancedVoxelMesh(totalVoxels));
-
-    // Add root system for mature tree
-    if (treeData.stage === 'mature_tree') {
-      const rootVoxels = [];
-      for (let r = 0; r < 6; r++) {
-        const angle = (r / 6) * Math.PI * 2;
-        for (let d = 0; d < 15; d++) {
-          rootVoxels.push({
-            x: Math.cos(angle) * (0.3 + d * 0.08),
-            y: 0.15 - d * 0.01,
-            z: Math.sin(angle) * (0.3 + d * 0.08),
-            color: 0x3d2817,
-          });
+    const progress = (stage - 2) / 28;
+    const trunkRadius = 0.055 + progress * 0.22;
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(trunkRadius * 0.62, trunkRadius * 1.8, height, 9),
+      new THREE.MeshStandardMaterial({ color: 0x654329, roughness: 0.92 })
+    );
+    trunk.position.y = height / 2; trunk.castShadow = true; group.add(trunk);
+    const tiers = Math.max(2, Math.round(2 + progress * 13));
+    const branchCount = Math.max(3, Math.round(3 + progress * 6));
+    const canopyRadius = 0.42 + progress * 1.9;
+    const branchMaterial = new THREE.MeshStandardMaterial({ color: 0x563a25, roughness: 0.95 });
+    const foliage: VoxelData[] = [], snow: VoxelData[] = [], cones: VoxelData[] = [];
+    const needlesPerBranch = Math.round(5 + progress * 22);
+    for (let tier = 0; tier < tiers; tier++) {
+      const t = (tier + 0.55) / tiers, y = Math.max(0.35, 0.32 + t * (height - 0.42));
+      const tierRadius = canopyRadius * (1 - t * 0.84);
+      for (let arm = 0; arm < branchCount; arm++) {
+        const angle = (arm / branchCount) * Math.PI * 2 + tier * 0.68;
+        const length = tierRadius * (0.76 + seeded(tier * 31 + arm * 7 + stage) * 0.26);
+        const start = new THREE.Vector3(0, y, 0);
+        const end = new THREE.Vector3(Math.cos(angle) * length, y - length * (0.16 + progress * 0.12), Math.sin(angle) * length);
+        const direction = end.clone().sub(start);
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.012 + progress * 0.026, 0.025 + progress * 0.055, direction.length(), 5), branchMaterial);
+        branch.position.copy(start).add(end).multiplyScalar(0.5);
+        branch.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+        branch.castShadow = true; group.add(branch);
+        if (stage >= 9) {
+          const twigCount = Math.min(5, Math.floor((stage - 7) / 5) + 1);
+          for (let twig = 0; twig < twigCount; twig++) {
+            const point = start.clone().lerp(end, 0.38 + twig / Math.max(1, twigCount) * 0.48);
+            const twigEnd = point.clone().add(new THREE.Vector3(Math.cos(angle + (twig % 2 ? 0.8 : -0.8)) * length * 0.22, 0.06 + progress * 0.08, Math.sin(angle + (twig % 2 ? 0.8 : -0.8)) * length * 0.22));
+            const twigDirection = twigEnd.clone().sub(point);
+            const twigMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.018, twigDirection.length(), 4), branchMaterial);
+            twigMesh.position.copy(point).add(twigEnd).multiplyScalar(0.5);
+            twigMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), twigDirection.normalize()); group.add(twigMesh);
+          }
+        }
+        for (let i = 0; i < needlesPerBranch; i++) {
+          const along = seeded(tier * 10000 + arm * 1000 + i * 3 + stage * 13);
+          const spread = seeded(tier * 20000 + arm * 2000 + i * 5 + stage * 17);
+          const radial = Math.sqrt(spread) * (0.12 + progress * 0.24);
+          const px = end.x * (0.48 + along * 0.58) + Math.cos(angle + 1.1) * radial;
+          const pz = end.z * (0.48 + along * 0.58) + Math.sin(angle + 1.1) * radial;
+          const py = end.y + (seeded(i * 13 + arm * 29 + tier * 41 + stage) - 0.5) * (0.12 + progress * 0.34);
+          foliage.push({ x: px, y: py, z: pz, color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage)) });
+          if (stage >= 10 && seeded(i * 17 + tier * 53 + arm * 7 + stage) > 0.68 - progress * 0.12) snow.push({ x: px, y: py + 0.035, z: pz, color: stage >= 24 ? 0xf3f8ff : 0xdcecf5 });
+          if (stage >= 16 && i % 13 === 0 && seeded(i + arm * 7 + tier * 11) > 0.52) cones.push({ x: px * 0.94, y: py - 0.08, z: pz * 0.94, color: 0x8a4c2d });
         }
       }
-      group.add(VoxelEngine.createInstancedVoxelMesh(rootVoxels));
     }
-
+    group.add(VoxelEngine.createInstancedVoxelMesh(foliage));
+    if (snow.length) group.add(VoxelEngine.createInstancedVoxelMesh(snow));
+    if (cones.length) group.add(VoxelEngine.createInstancedVoxelMesh(cones));
+    if (stage >= 8) {
+      const roots: VoxelData[] = [], rootCount = Math.round(3 + progress * 9);
+      for (let arm = 0; arm < rootCount; arm++) {
+        const angle = (arm / rootCount) * Math.PI * 2, length = 0.3 + progress * 0.9;
+        const steps = 7 + Math.floor(progress * 12);
+        for (let step = 0; step < steps; step++) {
+          const radius = 0.12 + step * (length / steps);
+          roots.push({ x: Math.cos(angle) * radius, y: 0.08 - step * 0.002, z: Math.sin(angle) * radius, color: 0x654329 });
+        }
+      }
+      group.add(VoxelEngine.createInstancedVoxelMesh(roots));
+    }
+    if (stage >= 26) {
+      const glints: VoxelData[] = [], count = 8 + (stage - 26) * 5;
+      for (let i = 0; i < count; i++) {
+        const a = i * 2.399, y = 0.5 + seeded(i * 19 + stage) * Math.max(0.5, height - 0.6);
+        const radius = canopyRadius * (1 - y / height * 0.78);
+        glints.push({ x: Math.cos(a) * radius, y, z: Math.sin(a) * radius, color: i % 2 ? 0xe8f5ff : 0xffe7a1 });
+      }
+      group.add(VoxelEngine.createInstancedVoxelMesh(glints));
+    }
+    if (stage >= 30) {
+      const topper = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0xffd45d, emissive: 0xffb52e, emissiveIntensity: 0.75, metalness: 0.65, roughness: 0.2 }));
+      topper.position.y = height + 0.22; group.add(topper);
+    }
     return group;
   }
+}
+function fallbackStageIndex(stage: string): number {
+  if (stage === 'germination') return 1;
+  if (stage === 'seedling') return 5;
+  if (stage === 'young_tree') return 14;
+  if (stage === 'mature_tree') return 24;
+  return 0;
+}
+function seeded(value: number): number {
+  const x = Math.sin(value * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function foliageColor(value: number): number {
+  if (value > 0.84) return 0x347747;
+  if (value > 0.48) return 0x245f38;
+  return 0x17472c;
 }

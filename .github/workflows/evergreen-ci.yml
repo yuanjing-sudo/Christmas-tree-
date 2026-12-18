@@ -1,0 +1,27 @@
+name: Evergreen quality checks
+
+on:
+  push:
+    branches: [dev/evergreen-core]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install
+      - name: Type-check
+        run: bun run lint
+      - name: Build production bundle
+        run: bun run build

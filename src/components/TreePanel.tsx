@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Trees, Shield, Droplets, Sparkles, Award } from 'lucide-react';
 import { TreeData } from '../types';
+import { getGrowthStageName } from '../game/TreeCareEngine';
 
 interface TreePanelProps {
   tree: TreeData;
@@ -28,7 +29,12 @@ export const TreePanel: React.FC<TreePanelProps> = ({ tree, xp, onClose }) => {
         <div className="space-y-4">
           <div className="flex justify-between items-center bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
             <span className="text-slate-400 text-sm">Growth Stage</span>
-            <span className="font-semibold text-emerald-400 capitalize">{tree.stage.replace('_', ' ')}</span>
+            <span className="font-semibold text-emerald-400 capitalize">{getGrowthStageName(tree.stageIndex ?? 0)}</span>
+          </div>
+
+          <div className="flex justify-between items-center bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
+            <span className="text-slate-400 text-sm">Milestone</span>
+            <span className="font-semibold text-emerald-300">{Math.min(31, (tree.stageIndex ?? 0) + 1)} / 31</span>
           </div>
 
           <div className="flex justify-between items-center bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/50">
