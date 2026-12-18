@@ -112,6 +112,14 @@ export class GardenPollinationSystem {
     }
   }
 
+  getPollinatorCount() {
+    return this.pollinators.length;
+  }
+
+  getFlowerTargetCount() {
+    return this.targets.length;
+  }
+
   setPlants(plants: GardenPlantPlacement[]) {
     this.targets = plants
       .filter((plant) => ['snowdrop', 'winter-heather', 'blue-aster', 'lavender', 'winter-rose', 'camellia', 'primrose', 'hebe'].includes(plant.species))
