@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TreeData } from '../types';
+import { TreeMaterialFactory } from './TreeMaterialFactory';
 
 type NeedleCluster = {
   group: THREE.Group;
@@ -116,9 +117,9 @@ export class TreeMicroDetailSystem {
   }
 
   private buildBarkRelief(height: number, trunkRadius: number, stage: number) {
-    const barkDark = this.remember(makeMaterial(0x493321));
-    const barkMid = this.remember(makeMaterial(0x765137));
-    const barkLight = this.remember(makeMaterial(0x9a704c));
+    const barkDark = this.remember(TreeMaterialFactory.createBarkMaterial(0x493321));
+    const barkMid = this.remember(TreeMaterialFactory.createBarkMaterial(0x765137));
+    const barkLight = this.remember(TreeMaterialFactory.createBarkMaterial(0x9a704c));
     const count = Math.floor((18 + stage * 2.8) * this.countScale);
     const ringCount = Math.max(3, Math.floor(height * 3.5));
     for (let ring = 0; ring < ringCount; ring++) {
@@ -149,7 +150,7 @@ export class TreeMicroDetailSystem {
 
   private buildTrunkFluting(height: number, radius: number, stage: number) {
     if (stage < 7) return;
-    const material = this.remember(makeMaterial(0x5d3c27));
+    const material = this.remember(TreeMaterialFactory.createBarkMaterial(0x5d3c27));
     const flutes = Math.floor((5 + stage * 0.55) * this.countScale);
     for (let i = 0; i < flutes; i++) {
       const angle = (i / flutes) * TAU + this.random() * 0.12;
@@ -167,7 +168,7 @@ export class TreeMicroDetailSystem {
 
   private buildBranchCollars(height: number, trunkRadius: number, stage: number) {
     if (stage < 8) return;
-    const collarMat = this.remember(makeMaterial(0x67462e));
+    const collarMat = this.remember(TreeMaterialFactory.createBranchMaterial(0x67462e));
     const tiers = Math.min(18, 3 + Math.floor(stage * 0.42));
     for (let tier = 0; tier < tiers; tier++) {
       const t = (tier + 0.5) / tiers;
@@ -319,7 +320,7 @@ export class TreeMicroDetailSystem {
 
   private buildRootHairlines(radius: number, stage: number) {
     if (stage < 9) return;
-    const rootMat = this.remember(makeMaterial(0x6b492f));
+    const rootMat = this.remember(TreeMaterialFactory.createBarkMaterial(0x6b492f));
     const count = Math.floor((5 + stage * 0.3) * this.countScale);
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * TAU + this.random() * 0.2;
