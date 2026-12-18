@@ -24,6 +24,7 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [plantSpecies, setPlantSpecies] = useState<GardenPlantSpecies>('snowdrop');
+  const [photoRequest, setPhotoRequest] = useState(0);
   const [xrStatus, setXrStatus] = useState<'idle' | 'starting' | 'ready' | 'error'>('idle');
   const questDirectorRef = useRef(new GardenQuestDirector());
   const [questObjectives, setQuestObjectives] = useState<GardenObjective[]>(() => questDirectorRef.current.getObjectives(0));
@@ -158,6 +159,7 @@ export default function App() {
             onGardenAction={handleGardenAction}
             cameraPreset={cameraPreset}
             plantSpecies={plantSpecies}
+            photoRequest={photoRequest}
           />
 
           <HUD
@@ -181,6 +183,7 @@ export default function App() {
             onOpenQuests={() => setActiveModal('quests')}
             plantSpecies={plantSpecies}
             onSelectPlantSpecies={setPlantSpecies}
+            onCapturePhoto={() => setPhotoRequest((value) => value + 1)}
             onCycleCamera={() => setCameraPreset((current) => {
               const presets: CameraPreset[] = ['overview', 'portrait', 'canopy', 'forest-floor', 'cinematic'];
               return presets[(presets.indexOf(current) + 1) % presets.length];
