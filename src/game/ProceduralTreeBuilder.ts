@@ -64,11 +64,31 @@ export class ProceduralTreeBuilder {
           const py = end.y + (seeded(i * 13 + arm * 29 + tier * 41 + stage) - 0.5) * (0.12 + progress * 0.34);
           foliage.push({ x: px, y: py, z: pz, color: foliageColor(seeded(i + tier * 200 + arm * 19 + stage)) });
           if (stage >= 10 && seeded(i * 17 + tier * 53 + arm * 7 + stage) > 0.68 - progress * 0.12) snow.push({ x: px, y: py + 0.035, z: pz, color: stage >= 24 ? 0xf3f8ff : 0xdcecf5 });
-          if (stage >= 16 && i % 13 === 0 && seeded(i + arm * 7 + tier * 11) > 0.52) cones.push({ x: px * 0.94, y: py - 0.08, z: pz * 0.94, color: 0x8a4c2d });
+          if (stage >= 24 && i % 13 === 0 && seeded(i + arm * 7 + tier * 11) > 0.52) cones.push({ x: px * 0.94, y: py - 0.08, z: pz * 0.94, color: 0x8a4c2d });
         }
       }
     }
     group.add(VoxelEngine.createInstancedVoxelMesh(foliage));
+    // Seed-bearing growth appears only on mature trees and stays attached to branches.
+    if (stage >= 24) {
+      const seedMaterial = new THREE.MeshStandardMaterial({ color: 0x9a6135, roughness: 0.86 });
+      const capMaterial = new THREE.MeshStandardMaterial({ color: 0x59402b, roughness: 0.95 });
+      const seedCount = Math.min(18, 4 + Math.floor((stage - 24) * 1.2));
+      for (let i = 0; i < seedCount; i++) {
+        const tier = i % tiers, arm = (i * 3) % branchCount;
+        const t = (tier + 0.55) / tiers;
+        const angle = (arm / branchCount) * Math.PI * 2 + tier * 0.68;
+        const branchLength = canopyRadius * (1 - t * 0.84) * 0.82;
+        const seed = new THREE.Group();
+        const nut = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), seedMaterial);
+        nut.scale.y = 1.2; seed.add(nut);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.079, 9, 6), capMaterial);
+        cap.scale.y = 0.42; cap.position.y = 0.075; seed.add(cap);
+        seed.position.set(Math.cos(angle) * branchLength, 0.32 + t * (height - 0.42) - 0.08, Math.sin(angle) * branchLength);
+        seed.rotation.z = -0.25 + seeded(i * 17) * 0.5;
+        seed.castShadow = true; group.add(seed);
+      }
+    }
     if (snow.length) group.add(VoxelEngine.createInstancedVoxelMesh(snow));
     if (cones.length) group.add(VoxelEngine.createInstancedVoxelMesh(cones));
     if (stage >= 8) {
