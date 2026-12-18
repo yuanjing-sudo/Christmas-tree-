@@ -25,6 +25,7 @@ import { GardenCameraDirector, CameraPreset } from '../game/GardenCameraDirector
 import { GardenPlantingSystem, GARDEN_PLANT_CATALOG } from '../game/GardenPlantingSystem';
 import { GardenSoilEcologySystem } from '../game/GardenSoilEcologySystem';
 import { GardenPollinationSystem } from '../game/GardenPollinationSystem';
+import { GardenPhotoMode } from '../game/GardenPhotoMode';
 
 interface GameCanvasProps {
   saveData: GameSaveData;
@@ -34,9 +35,10 @@ interface GameCanvasProps {
   onGardenAction: (kind: 'water' | 'feed' | 'prune' | 'treat' | 'decorate' | 'observe') => void;
   cameraPreset: CameraPreset;
   plantSpecies: GardenPlantSpecies;
+  photoRequest: number;
 }
 
-export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset, plantSpecies }) => {
+export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, onUpdateSave, onInspect, onGardenAction, cameraPreset, plantSpecies, photoRequest }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldScene | null>(null);
   const treeSimRef = useRef<TreeSimulation | null>(null);
@@ -61,6 +63,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
   const plantingRef = useRef<GardenPlantingSystem | null>(null);
   const soilEcologyRef = useRef<GardenSoilEcologySystem | null>(null);
   const pollinationRef = useRef<GardenPollinationSystem | null>(null);
+  const photoModeRef = useRef<GardenPhotoMode | null>(null);
   const activeToolRef = useRef(activeTool);
   const onUpdateSaveRef = useRef(onUpdateSave);
   const onGardenActionRef = useRef(onGardenAction);
@@ -104,6 +107,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
     });
     worldRef.current = world;
     const cameraDirector = new GardenCameraDirector(world.camera, world.controls, world.isSoftwareGl);
+    const photoMode = new GardenPhotoMode(world.renderer, world.scene, world.camera);
+    photoModeRef.current = photoMode;
     cameraDirectorRef.current = cameraDirector;
     cameraDirector.setTreeHeight(saveData.tree.height);
 
@@ -305,6 +310,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       wildlifeSim.dispose();
       groundWildlife.dispose();
       cameraDirector.dispose();
+      photoMode.dispose();
       planting.dispose();
       pollination.dispose();
       soilEcology.dispose();
@@ -340,11 +346,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ saveData, activeTool, on
       cameraDirectorRef.current = null;
       plantingRef.current = null;
       pollinationRef.current = null;
+      photoModeRef.current = null;
       soilEcologyRef.current = null;
       world.stopLoop();
       worldRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (photoRequest > 0) photoModeRef.current?.capture();
+  }, [photoRequest]);
 
   useEffect(() => {
     cameraDirectorRef.current?.setPreset(cameraPreset);
